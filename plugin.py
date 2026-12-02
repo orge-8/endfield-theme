@@ -47,7 +47,9 @@ HTML_ATTR_RE = re.compile(r"\s+data-ef-(?:ground|motion)=\"[^\"]*\"")
 HTML_TAG_RE = re.compile(r"<html\b[^>]*>", re.I)
 
 ASSET_DIR = Path(__file__).parent / "theme"
-CSS_FILE = ASSET_DIR / "endfield-theme.css"
+# 样式表按分节拆在 theme/parts/ 下，按文件名顺序拼接（0.5.6 文件体积整改：
+# 单文件 103 KB 超过仓库的 20 KB 门禁，且 agent 每次只能读到前半截）。
+CSS_PARTS_DIR = ASSET_DIR / "parts"
 FONTS_CSS_FILE = ASSET_DIR / "fonts.css"
 FX_JS_FILE = ASSET_DIR / "endfield-fx.js"
 FONTS_SRC = Path(__file__).parent / "fonts"
@@ -56,6 +58,15 @@ CONTOURS_SRC = ASSET_DIR / "contours"
 CONTOUR_NAMES = ("contour-a.svg", "contour-b.svg")
 FX_JS_NAME = "endfield-fx.js"
 _DIST_ASSET_NAMES = {"Saira.ttf", "Saira-OFL.txt", "fonts.css", FX_JS_NAME, *CONTOUR_NAMES}
+
+
+def load_theme_css() -> str:
+    """按文件名顺序拼接 theme/parts/*.css。
+
+    0.5.6 起样式表按分节拆成 `00-shell.css` … `70-accent-hover.css`，
+    拼接结果与拆分前的单文件**逐字节一致**（tests/test_css_parts.py 有断言）。
+    """
+    return "".join(p.read_text(encoding="utf-8") for p in sorted(CSS_PARTS_DIR.glob("*.css")))
 
 
 class EndfieldThemePlugin(MaiBotPlugin):
@@ -97,7 +108,7 @@ class EndfieldThemePlugin(MaiBotPlugin):
             + gate_css(
                 FONTS_CSS_FILE.read_text(encoding="utf-8")
                 + "\n"
-                + CSS_FILE.read_text(encoding="utf-8")
+                + load_theme_css()
             )
         )
 

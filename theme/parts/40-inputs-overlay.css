@@ -1,0 +1,248 @@
+/* ============ 5. 输入控件 ============ */
+input, textarea, select,
+[data-dashboard-input='true'],
+[data-dashboard-select-trigger='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ef-ink) !important;
+  outline-offset: -1px;
+}
+html.dark input:focus-visible, html.dark textarea:focus-visible {
+  outline-color: var(--ef-accent) !important;
+}
+/* 开关：方形轨道 + 方形滑块，选中=强调色 */
+[role='switch'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+[role='switch'][data-state='checked'] {
+  background: var(--ef-accent) !important;
+}
+[role='switch'] > span {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+[role='switch'][data-state='checked'] > span {
+  background: #161616 !important;
+}
+/* 复选框/单选：方形，选中=强调色。
+   未选中时边框/圆点原生用 border-primary / text-primary（浅色下=墨，可读）；
+   选中后填充强调色、勾/点用墨色。 */
+[role='checkbox'], [role='radio'] {
+  border-radius: 0 !important;
+}
+[role='checkbox'][data-state='checked'],
+[role='checkbox'][data-state='indeterminate'],
+[role='radio'][data-state='checked'] {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  border-color: var(--ef-accent) !important;
+}
+/* 单选圆点：原生 background:currentColor + 50% 圆形，改方形、选中时强制墨色 */
+[data-dashboard-radio-mark='true'] {
+  border-radius: 0 !important;
+}
+[role='radio'][data-state='checked'] [data-dashboard-radio-mark='true'] {
+  background: #161616 !important;
+}
+/* 状态灯：方形、无辉光；运行=强调色、处理中=墨、异常=墨（红只给删除）、
+   关闭=浅灰。形状统一方形，状态靠颜色+文字区分。 */
+[data-status-light='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ef-rule) !important;
+  background: var(--ef-chip) !important;
+}
+[data-status-light='true'][data-status='on'] {
+  background: var(--ef-accent) !important;
+  border-color: var(--ef-accent) !important;
+}
+[data-status-light='true'][data-status='mixed'],
+[data-status-light='true'][data-status='error'] {
+  background: var(--ef-ink) !important;
+  border-color: var(--ef-ink) !important;
+}
+/* 功能状态灯（设置页各功能开关旁的指示）：原生 enabled=hsl(--primary)，
+   浅色下 primary=墨可读，但「生效」语义应为强调色填充，显式覆盖。 */
+[data-dashboard-feature-status='true'][data-enabled='true'] [data-dashboard-feature-status-light='true'] {
+  background: var(--ef-accent) !important;
+}
+/* modern 风格在移动端把状态灯改回绿圆点（--m-ok #34c759），
+   用同权重 + !important 压掉：方形 + 强调色，红绿全零 */
+[data-dashboard-shell='true'] [data-dashboard-feature-status-light='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+[data-dashboard-shell='true'] [data-dashboard-feature-status='true'][data-enabled='true'] [data-dashboard-feature-status-light='true'] {
+  background: var(--ef-accent) !important;
+}
+
+/* ============ 6. 标签页：当前段墨底反白（分段选择例外，不用黄） ============ */
+[role='tablist'] {
+  background: var(--ef-chip) !important;
+  border-radius: 0 !important;
+  border: 1px solid var(--ef-rule);
+}
+[role='tab'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 600;
+  transition: background-color 200ms var(--ef-mech), color 200ms var(--ef-mech);
+}
+[role='tab'][data-state='active'] {
+  background: var(--ef-ink) !important;
+  color: var(--ef-paper) !important;
+  box-shadow: none !important;
+}
+/* modern 设置页签：原生 active 用 primary 2px 下划线 + 透明底，
+   压回「当前段墨底反白」统一语法（含更高优先级的 modern 选择器） */
+[data-dashboard-tabs-list='true']:has(> [data-dashboard-settings-tabs='true']) {
+  background: var(--ef-chip) !important;
+  border: 1px solid var(--ef-rule) !important;
+  box-shadow: none !important;
+}
+[data-dashboard-settings-tabs='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+[data-dashboard-settings-tabs='true'][data-state='active'] {
+  background: var(--ef-ink) !important;
+  color: var(--ef-paper) !important;
+  box-shadow: none !important;
+}
+
+/* ============ 7. 徽章/标签：墨底白字，方形直角（不可点，不切角） ============ */
+[class*='badge'], .inline-flex.items-center.rounded-md.border {
+  border-radius: 0 !important;
+}
+/* 插件市场榜单/已安装徽章：宿主用橙色（bg-orange-700 / dark:bg-orange-400），
+   与单一强调色冲突。榜单走强调色填充，已安装走墨底反白，都是方形、无投影。 */
+[data-plugin-growth-badge] {
+  border-radius: 0 !important;
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  box-shadow: none !important;
+}
+[data-plugin-installed-badge='true'] {
+  border-radius: 0 !important;
+  background: var(--ef-ink) !important;
+  color: var(--ef-paper) !important;
+  box-shadow: none !important;
+}
+
+/* ============ 8. 对话框/浮层：直角细线，遮罩用墨色 ============ */
+[role='dialog'], [role='alertdialog'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ef-rule) !important;
+  background: var(--ef-panel) !important;
+}
+[data-radix-popper-content-wrapper] > *,
+[role='menu'], [role='listbox'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ef-rule) !important;
+}
+/* modern 风格的磨砂玻璃浮层/弹窗/卡片：全部压成实底细线，
+   去 backdrop-filter、去玻璃投影（语法：无模糊、无阴影） */
+[data-dashboard-floating-content='true'],
+[data-dashboard-select-content='true'],
+[data-dashboard-chart-tooltip='true'],
+.recharts-default-tooltip,
+[data-dashboard-dialog-content='true'],
+[data-dashboard-card='true'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+[data-dashboard-floating-content='true'],
+[data-dashboard-select-content='true'],
+[data-dashboard-chart-tooltip='true'],
+.recharts-default-tooltip {
+  background: var(--ef-panel) !important;
+  border: 1px solid var(--ef-rule) !important;
+  border-left: 1px solid var(--ef-rule) !important;
+  color: var(--ef-ink) !important;
+}
+/* 图表提示框里的文字：recharts 把每个系列的颜色写成 <li> / <span> 的**行内 color**
+   （DefaultTooltipContent.js: `color: entry.color`，entry.color = 柱子 fill；
+   DefaultLegendContent.js 同理），行内样式压过上面那条容器 color。
+   于是浅色下「输入」那行是黄字压白板 = 1.11:1，完全看不见；
+   「输出」那行是墨 45% 合成灰 = 2.95:1，也不达标。
+   图表色是**填充语义**，不能当文字色 —— 名称与数值一律回到墨 / 次要墨。
+   系列归属不靠颜色表达：tooltip 上方就是柱图本身、名称已写明「输入 / 输出」，
+   与 skill「图表不用红绿、当前项靠 trace + 文字」一致。 */
+.recharts-tooltip-item,
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-separator,
+.recharts-tooltip-item-value,
+.recharts-tooltip-item-unit,
+.recharts-tooltip-label,
+.recharts-legend-item-text {
+  color: var(--ef-ink) !important;
+}
+.recharts-tooltip-item-name,
+.recharts-legend-item-text {
+  color: var(--ef-ink2) !important;
+}
+.recharts-tooltip-label {
+  font-weight: 700 !important;
+}
+/* 数值用等宽数字（语法：编号/计数/日期一律 tabular） */
+.recharts-tooltip-item-value,
+.recharts-tooltip-item-unit {
+  font-variant-numeric: tabular-nums;
+}
+/* 名称与数值之间留间距：原生两者紧贴（modern.css 只给自定义 tooltip 补过） */
+.recharts-tooltip-item-separator {
+  margin-right: 0.5rem;
+}
+[data-dashboard-dialog-content='true'] {
+  background: var(--ef-panel) !important;
+}
+[data-dashboard-dialog-overlay='true'] {
+  background: color-mix(in srgb, #161616 62%, transparent) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* 下拉项 hover/focus：浅灰，不用圆角 */
+[role='menuitem'], [role='option'] {
+  border-radius: 0 !important;
+}
+/* modern 分段选择：原生凹槽圆角 + inset 投影，改方形凹槽细线；
+   选中项沿用第 6 节墨底反白（按钮本体在第 3 节已直角化） */
+[data-dashboard-segmented-control='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ef-rule) !important;
+  background: var(--ef-chip) !important;
+}
+/* 管理页选项卡片右上角指示器：原生 50% 空心圆，改方形 */
+[data-option-part='indicator'] {
+  border-radius: 0 !important;
+}
+[data-option-part='indicator'][data-selected='true'] {
+  background: var(--ef-accent) !important;
+  border-color: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+/* 管理页当前导航项：modern 原生透明底 + 2px primary 左线，
+   统一改「强调色整块 + 加粗」；整行直角（与侧栏、标签栏当前项同一处理） */
+[data-dashboard-nav-item='true'][data-active='true'] {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  font-weight: 700 !important;
+}
+[data-dashboard-nav-item='true'][data-active='true']::before {
+  display: none !important;
+}
+[data-dashboard-nav-item='true'][data-active='true']:hover {
+  background: var(--ef-accent) !important;
+}
+/* 移动端底部面板的圆角顶也压平 */
+[role='dialog'].rounded-t-\[28px\], [role='dialog'][class*='rounded-t'] {
+  border-radius: 0 !important;
+}
+

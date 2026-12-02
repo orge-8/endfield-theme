@@ -1,0 +1,174 @@
+/* ============ 19. 浅色下「强调色填充」必须有一条边 ============ */
+/* 实测：黄 #FFFA00 压在纸 #F4F4F2 / 面板白上，边界对比度只有 1.01–1.15
+   —— 等于没有边。勾选框、开关、选中行、未读徽章、磁盘占用条、状态灯
+   这些靠「一块黄」表达的东西，在浅色下形状直接糊掉（用户真机感受：
+   「黄色和白色之间的边界不清晰」）。
+   解法用主题自己的语汇：1px 线条。墨对黄 13:1，边立刻成立。
+   用 inset shadow 而不是 border，是为了不动布局（border 会把 8×8 的
+   状态灯挤成 6×6），而且 box-shadow 会跟着 clip-path / 直角一起裁。
+   深色下黄对 #191919 是 15.8:1，本来就有边，不加；
+   深色命令栏（两套配色里恒深）里的黄块也排除，避免在深底上套一圈黑线。
+   [data-dashboard-badge] 不在名单里：它的 outline 变体自带 1px 细线、
+   彩色变体（插件自定义的橙色「兼容模式」）是内容色不是我们画的强调色块，
+   一律描边会变成「怎么这个也加上描边了」。强调色填充的徽章本来就带
+   bg-primary + text-primary-foreground 两个类，第一条选择器已经覆盖。
+   平板/手机的底部标签栏当前项（[data-mobile-tab][data-active]）也在名单里：
+   整格黄块压在纸色标签栏上，768 宽真机上「首页」那一格黄和白糊成一片。
+   注意：这是 `:is(...)` 里的一条，**列表内不能夹注释**——让位门控按逗号
+   拆选择器，插在中间的行内注释会让前半截整段漏门控（`*_all_rules_gated` 会红）。 */
+html:not(.dark) :is(
+  .bg-primary.text-primary-foreground:not(.dashboard-button),
+  [data-board-badge='true'],
+  [data-desktop-pet-todo-badge='true'],
+  [data-conversation-avatar='true'][data-bot='true'] > span,
+  [data-observation-news-row='true'] > span[data-unread='true'],
+  [data-observation-card-action='true']:hover,
+  [data-mobile-tab='true'][data-active='true']
+):not([data-observation-sidebar='true'] *) {
+  box-shadow: inset 0 0 0 1px var(--ef-ink) !important;
+}
+/* 自带边框的控件（开关 2px 透明边框、勾选/单选 1px 强调色边框）：
+   不能叠内描边。透明边框区会继续显示填充色，黄会**溢到黑线外侧**
+   （0.5.6 真机：开关变成「黄边 + 黑线 + 黑拇指」三层，既脏又不像开关）。
+   正确做法是把已有边框直接染墨：不新增线条、不改布局、黄也不会漏出去。 */
+html:not(.dark) :is(
+  [role='switch'][data-state='checked'],
+  [data-dashboard-switch='true'][data-state='checked'],
+  [data-dashboard-checkbox='true'][data-state='checked'],
+  [data-dashboard-radio-item='true'][data-state='checked'],
+  [data-option-part='indicator'][data-selected='true']
+):not([data-observation-sidebar='true'] *) {
+  border-color: var(--ef-ink) !important;
+}
+/* 开关的边框还得从 2px 收到 1px：宿主是 2px 透明边框 + 16px 拇指，
+   20px 高正好被填满；边框一染黑，黑框就和黑拇指糊成一块，看不出是开关。
+   收成 1px 后上下各留 1px 黄缝，黑框 / 黄轨 / 黑拇指三段分开才成立。 */
+html:not(.dark) :is(
+  [role='switch'],
+  [data-dashboard-switch='true']
+):not([data-observation-sidebar='true'] *) {
+  border-width: 1px !important;
+  /* 关态：浅灰轨道压白底也只有 1.35:1，边框一并染墨，两态外观才一致 */
+  border-color: var(--ef-ink) !important;
+}
+/* 次级/轮廓按钮悬停：底色换成强调色时，边框不能再是强调色（等于没边），
+   换墨线，让按钮轮廓在黄底上仍然成立。 */
+.dashboard-button--secondary:hover,
+.dashboard-button--outline:hover {
+  border-color: var(--ef-ink) !important;
+}
+/* 主按钮悬停时整块变黄（黄穿铺满），轮廓靠这条墨线守住。
+   线必须画在 ::before（黄层）上：写在外层会被黄层盖住——inset shadow 画在
+   背景之上、定位子元素之下，而黄层正是 inset:0 的绝对定位子元素。 */
+.dashboard-button--default::before {
+  box-shadow: inset 0 0 0 1px var(--ef-ink);
+}
+/* 比例条 / 计量条 / 滑块轨道：浅色下填充取 trace（墨），不用强调色。
+   skill：强调色只给"当前位置 / 可点击 / 醒目提醒"，比例条用 trace。
+   做法上顺带解掉两个问题：黄条压白底没有边；给 8px 高的黄条套 1px 黑框，
+   会变成一排"空心方框"而不是填充条。深色保留强调色（黄在深底上可见）。 */
+html:not(.dark) :is(
+  [role='progressbar'] > *,
+  [data-dashboard-progress-indicator='true'],
+  [data-dashboard-slider-range='true']
+) {
+  background: var(--ef-ink) !important;
+  box-shadow: none !important;
+}
+/* 分段计量条按语义分段，不能整条刷成一个色（否则「成功 8 / 失败 1」并成一条黑杠，
+   什么也读不出）。两套配色共用同一套语义：成功=墨、加载中=墨 45%、熔断=墨 72%、
+   失败=强调色（失败是"要看一眼"，落在强调色允许的第三种含义里；红色仍只给删除）。
+   深浅都走墨阶而不是只在浅色改：深色下宿主的 bg-emerald 会被"占比条"那条规则
+   刷成黄，失败段却是暗灰——成功黄、失败灰，语义正好倒过来。 */
+[data-dashboard-segmented-meter='true'] > span {
+  background: var(--ef-ink) !important;
+  box-shadow: none !important;
+}
+[data-dashboard-segmented-meter='true'] > span.bg-sky-500 {
+  background: color-mix(in srgb, var(--ef-ink) 45%, transparent) !important;
+}
+[data-dashboard-segmented-meter='true'] > span.bg-orange-500,
+[data-dashboard-segmented-meter='true'] > span.bg-amber-500 {
+  background: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
+}
+[data-dashboard-segmented-meter='true'] > span.bg-red-500,
+[data-dashboard-segmented-meter='true'] > span.bg-destructive {
+  background: var(--ef-accent) !important;
+}
+/* 运行中（Bot 总览的 bg-primary）与"加载成功"同义：都算占据主体，取墨 */
+[data-dashboard-segmented-meter='true'] > span.bg-primary {
+  background: var(--ef-ink) !important;
+}
+/* 空闲/无数据的段：细线色，别被上面的墨填充染成一整条 */
+[data-dashboard-segmented-meter='true'] > span.bg-muted,
+[data-dashboard-segmented-meter='true'] > span.bg-secondary {
+  background: var(--ef-rule) !important;
+}
+/* 图表与统计系列条：浅色下数据一律用 trace（墨），不占强调色。
+   理由：黄柱/黄条压白底本来就没有边（1.1:1），套 1px 黑框又变成"方框里的一张纸"。
+   skill 里强调色只表示当前位置 / 可点击 / 醒目提醒——数据不是这三者。
+   深色仍保留强调色（黄在深底上可见，且暗色下是主要数据色）。 */
+html:not(.dark) .recharts-rectangle,
+html:not(.dark) .recharts-bar-rectangle path {
+  fill: var(--ef-ink) !important;
+}
+/* 悬停光标带必须排除在上面那条之外。recharts 悬停时给整列画一个
+   `<rect class="recharts-rectangle recharts-tooltip-cursor">`，原生填充是
+   hsl(--muted-foreground / .12) 的淡带；上面那条一律刷墨，于是这条 23px 的带子
+   变成实心墨块，和同色的 14px 柱子并成一整根粗黑柱——真机上就是
+   「鼠标放上去柱子就看不见了」（截图里柱子上还多出一道浅缝，是带子和
+   相邻柱之间的空隙）。光标带要留着淡：柱子仍是这一列里唯一的实心块。
+   深浅两套都写：深色下带子取 12% 浅墨，与宿主原意一致，也不会再被别的规则染实。 */
+.recharts-rectangle.recharts-tooltip-cursor {
+  fill: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
+}
+html:not(.dark) [data-statistics-page='true'] {
+  --stats-series-0: var(--ef-ink) !important;
+  --stats-series-1: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
+  --stats-series-2: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
+  --stats-series-3: color-mix(in srgb, var(--ef-ink) 26%, transparent) !important;
+  --stats-series-4: var(--ef-rule) !important;
+  --stats-series-5: color-mix(in srgb, var(--ef-ink) 34%, transparent) !important;
+  --stats-series-6: color-mix(in srgb, var(--ef-ink) 20%, transparent) !important;
+  --stats-series-7: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
+  --stats-series-other: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
+}
+/* 图表图例色块（10px 小方块，行内 `background: var(--stats-series-N)`）：
+   浅色下加 1px 墨边、去圆角。系列色是墨阶，第 4 个以后的模型会落到
+   26% / 12% 这类浅阶，10px 方块压白纸只有 1.2–1.9:1，形状直接糊掉
+   （真机：「mimo-v2.5 前面那个小方块只剩一团黄，边界不清」）。
+   这是「靠填充表达边界」的元素，必须自带一条线——和黄色无关，
+   分到第几个模型都一样成立。深色下墨阶对深纸本来就有边，不加。
+   必须排除 `[style*='width']`：占比条的分段也是同一个变量，但每段都带
+   行内 width（`width: 84.6%; min-width: 2px;`），一刀切描边会让
+   100% 占比条每一段都套一圈黑框。色块不带 width，分段一定带。 */
+html:not(.dark) [style*='--stats-series-']:not([style*='width']),
+html:not(.dark) [style*='--board-chart-']:not([style*='width']) {
+  border-radius: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--ef-ink) !important;
+}
+/* 图例色块一律直角：宿主给的是 rounded-[2px]，全站无圆角，两套配色都收回。 */
+[style*='--stats-series-']:not([style*='width']),
+[style*='--board-chart-']:not([style*='width']) {
+  border-radius: 0 !important;
+}
+/* 状态点（在线 / 已连接 / 已启用）：浅色下用墨块。
+   它本来被套了「黄块 + 1px 黄边框 + 1px 墨内描边」，8px 上等于三层，放大看就是
+   一个套着黑框的小黄方。状态点用 6–8px 墨方块最干净，也让强调色回收。 */
+html:not(.dark) :is(
+  [data-status-light='true'][data-status='on'],
+  [data-dashboard-feature-status='true'][data-enabled='true'] [data-dashboard-feature-status-light='true'],
+  [class*='bg-emerald-500']
+) {
+  background: var(--ef-ink) !important;
+  border-color: var(--ef-ink) !important;
+  box-shadow: none !important;
+}
+/* 统计页 KPI 里的微型趋势柱（[data-stats-spark] 的 9px 柱，80% 透明）：
+   浅色下黄柱压白底只有 1.1:1，等于看不见；给 9px 柱描边又会变成一排梯子。
+   这类装饰性微图不占强调色预算，浅色改用次要墨（5.9:1），深色仍取强调色
+   —— 与 skill 里「比例条用 trace、强调色只给当前位置」一致。 */
+html:not(.dark) [data-stats-spark] > span {
+  background-color: var(--ef-ink2) !important;
+}
+

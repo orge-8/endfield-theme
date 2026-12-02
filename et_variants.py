@@ -33,6 +33,17 @@ PAPERS = {
     },
 }
 
+# 六个维度的默认取值：配置模型（et_config）与 resolve 的非法值回退共用此表，
+# 改默认值只改这里一处。
+DEFAULTS = {
+    "accent": "yellow",
+    "paper": "neutral",
+    "density": "compact",
+    "cut": "standard",
+    "ground": "contours",
+    "motion": "full",
+}
+
 DENSITIES = {"compact": 0.9375, "standard": 1.0, "roomy": 1.0625}
 
 # 切角幅度：所有切角一起缩放，含义不变（skill variation.md）
@@ -52,8 +63,13 @@ INK2_DARK = "#A3A3A3"
 DANGER_LIGHT = "#B3261E"
 DANGER_DARK = "#FF8A7A"
 COMMAND_BAR = "#161616"  # 命令栏两套主题恒深色
-TRI_A = "#FF00F0"
-TRI_C = "#00FFA2"
+
+# 浅色下图表系列用的墨阶（--color-chart-1..5 只接受 HSL 三元组，不能带透明度，
+# 所以这里写定值；对应墨 100% / 72% 合成 / 46% / 26% / 12%）。
+# 宿主把 --stats-series-N 定义成 hsl(var(--color-chart-N))，series-5..7 还是
+# color-chart-1/2/3 的 50% 透明版——只改页面上的 --stats-series-* 会漏掉
+# 第 5 个以后的模型，真机「mimo-v2.5 前面那个小黄方」就是 series-5 漏网。
+CHART_LIGHT = ("#161616", "#4E4E4E", "#8A8A8A", "#B9B9B9", "#D9D9D9")
 
 
 def hex_to_hsl(hex_color: str) -> str:
@@ -78,19 +94,15 @@ def hex_to_hsl(hex_color: str) -> str:
 
 
 def resolve(accent: str, paper: str, density: str,
-            cut: str = "standard", ground: str = "contours",
-            motion: str = "full") -> dict:
-    """把六个开关解析成完整变体字典；非法值回退默认。
-
-    0.5.0 起默认 accent=yellow；非法值也回退到标准黄。
-    其余默认维度保持 neutral/compact/standard/contours/full。
-    """
-    accent = accent if accent in ACCENTS else "yellow"
-    paper = paper if paper in PAPERS else "neutral"
-    density = density if density in DENSITIES else "compact"
-    cut = cut if cut in CUTS else "standard"
-    ground = ground if ground in GROUNDS else "contours"
-    motion = motion if motion in MOTIONS else "full"
+            cut: str = DEFAULTS["cut"], ground: str = DEFAULTS["ground"],
+            motion: str = DEFAULTS["motion"]) -> dict:
+    """把六个开关解析成完整变体字典；非法值回退 DEFAULTS。"""
+    accent = accent if accent in ACCENTS else DEFAULTS["accent"]
+    paper = paper if paper in PAPERS else DEFAULTS["paper"]
+    density = density if density in DENSITIES else DEFAULTS["density"]
+    cut = cut if cut in CUTS else DEFAULTS["cut"]
+    ground = ground if ground in GROUNDS else DEFAULTS["ground"]
+    motion = motion if motion in MOTIONS else DEFAULTS["motion"]
     return {
         "accent": accent,
         "paper": paper,
@@ -118,21 +130,42 @@ def build_preamble(variant: dict) -> str:
     scale = variant["scale"]
 
     def color_block(p: dict, ink: str, ink2: str, danger: str, trace_hsl: str,
-                    primary_hsl: str) -> str:
+                    primary_hsl: str, *, light: bool) -> str:
         # 看板层（board.css）与外壳层（surfaces.css）另有一套变量，
         # 原生 --board-chart-1/2 = hsl(var(--primary)/0.7|0.3)，浅色 primary=墨
         # 会让首页柱图变成灰柱。图表是填充语义，改强调色 + 墨阶（不用红绿）。
+        # 浅色例外：强调色压纸只有 1.1:1，占比条/色点一律取墨，强调色不参与数据。
+        chart_ink = hex_to_hsl(INK_LIGHT) if light else a_hex
         board = (
-            f"--board-chart-1:{a_hex} !important;"
+            f"--board-chart-1:{chart_ink} !important;"
             f"--board-chart-2:color-mix(in srgb, {ink} 45%, transparent) !important;"
             f"--board-chart-grid:{p['rule']} !important;"
             f"--board-chart-axis:{p['rule']} !important;"
             f"--board-chart-ink:{ink2} !important;"
         )
+        # 图表系列色：--color-chart-* 是所有系列色的源头（--stats-series-N =
+        # hsl(--color-chart-N)，series-5..7 还是 1/2/3 的 50% 版）。
+        # 浅色下数据取墨阶——强调色作数据色时压白纸没有边界，第 5 个以后的
+        # 模型还会拿到 50% 的黄色（真机：表格里一个小黄方块）。
+        charts = (
+            "".join(f"--color-chart-{i + 1}:{hex_to_hsl(c)} !important;"
+                    for i, c in enumerate(CHART_LIGHT))
+            if light else
+            f"--color-chart-1:{a_hsl} !important;"
+            f"--color-chart-2:{hex_to_hsl(ink)} !important;"
+            f"--color-chart-3:{hex_to_hsl(ink2)} !important;"
+            f"--color-chart-4:{hex_to_hsl(p['rule'])} !important;"
+            # 第 5 色原来是薄荷绿：宿主的 --stats-series-4 在页面作用域外
+            # （弹层、表格行）直接取 hsl(--color-chart-5)，深色下就会冒出一段薄荷绿
+            # 数据色。数据色只用强调色 + 墨阶，不留第三种色相。
+            f"--color-chart-5:{hex_to_hsl('#8A8A8A')} !important;"
+        )
         # primary 语义 = 可读的「品牌色」：dashboard 大量用 text-primary 渲染文字/图标
-        # （运行中计数、当前 Bot 名、GATEWAY 路径等）。浅色纸面上强调色对比度约 1.1:1，
-        # 故浅色 primary=墨色；深色纸面强调色可读，primary=强调色。
-        # 强调色只做填充的部件（按钮/开关/进度条/当前导航）在 CSS 里直接用 --ef-accent。
+        # （运行中计数、当前 Bot 名、GATEWAY 路径、插件卡的下载/评分等）。
+        # 浅色纸面上强调色对比度约 1.1:1，只能取墨；深色曾取强调色，但真机插件页
+        # 一页就有 1268 个黄字（每张卡 4 个数字），与「强调色只做填充」直接冲突。
+        # 0.5.6 起深浅两套 primary 都取墨，强调色回到纯填充语义
+        # （按钮/开关/进度条/当前导航/徽章）。
         return (
             f"--color-background:{hex_to_hsl(p['paper'])} !important;"
             f"--color-foreground:{hex_to_hsl(ink)} !important;"
@@ -154,15 +187,16 @@ def build_preamble(variant: dict) -> str:
             f"--color-border:{hex_to_hsl(p['rule'])} !important;"
             f"--color-input:{hex_to_hsl(p['rule'])} !important;"
             f"--color-ring:{trace_hsl} !important;"
-            f"--color-chart-1:{a_hsl} !important;"
-            f"--color-chart-2:{hex_to_hsl(ink)} !important;"
-            f"--color-chart-3:{hex_to_hsl(ink2)} !important;"
-            f"--color-chart-4:{hex_to_hsl(p['rule'])} !important;"
-            f"--color-chart-5:{hex_to_hsl(TRI_C)} !important;"
+            + charts
             + board
         )
 
     shared = (
+        # 强调色块上的字/图标专用墨：**不跟配色走**。黄底上的字永远只能是
+        # #161616；--ef-ink 在深色是 #EDEDED，拿它写「黄底取墨」就会变成
+        # 白字压黄底（真机：当前导航项的立方体图标、选中会话行的齿轮与标题）。
+        # 放在 shared 里，两套配色各自都有定义，不依赖继承顺序。
+        f"--ef-on-accent:{INK_LIGHT};"
         # 形状：圆角一律 0，阴影一律无
         "--visual-radius-sm:0px !important;--visual-radius-md:0px !important;"
         "--visual-radius-lg:0px !important;--visual-radius-xl:0px !important;"
@@ -233,7 +267,7 @@ def build_preamble(variant: dict) -> str:
         "--surface-ink:var(--ef-ink) !important;"
         "--surface-focus:var(--ef-ink) !important;"
         "--list-selected-bg:var(--ef-accent) !important;"
-        "--list-selected-ink:#161616 !important;"
+        f"--list-selected-ink:{INK_LIGHT} !important;"
         "--list-hover-bg:var(--ef-chip) !important;"
         # 首页专属（observation.css）：标题字体、编辑态描线
         '--obs-heading-font:"Saira","Noto Sans SC","Microsoft YaHei UI",system-ui,sans-serif !important;'
@@ -245,7 +279,7 @@ def build_preamble(variant: dict) -> str:
         "--chat-bubble-bg:var(--ef-chip) !important;"
         "--chat-bubble-ink:var(--ef-ink) !important;"
         "--chat-outgoing-bg:var(--ef-accent) !important;"
-        "--chat-outgoing-ink:#161616 !important;"
+        f"--chat-outgoing-ink:{INK_LIGHT} !important;"
         # 本主题自有变量
         f"--ef-accent:{a_hex};"
         f"--ef-accent-hsl:{a_hsl};"
@@ -254,14 +288,10 @@ def build_preamble(variant: dict) -> str:
         f"--ef-rule:{variant['light']['rule']};--ef-chip:{variant['light']['chip']};"
         f"--ef-danger:{DANGER_LIGHT};"
         f"--ef-command-bar:{COMMAND_BAR};"
-        f"--ef-tri-a:{TRI_A};--ef-tri-c:{TRI_C};"
         f"--ef-scale:{scale};"
-        # 切角幅度：所有切角一起缩放（tight ×0.6 / standard ×1 / wide ×1.6）
-        f"--ef-cut-k:{variant['cutK']};"
-        f"--ef-cut-sm:{7 * variant['cutK']:g}px;"
-        f"--ef-cut-btn:{8 * variant['cutK']:g}px;"
-        f"--ef-cut-panel:{26 * variant['cutK']:g}px;"
-        f"--ef-cut-badge:{5 * variant['cutK']:g}px;"
+        # 切角幅度：只有卡片标题条上的小图标键带切角（4px，随 cut 缩放
+        # tight ×0.6 / standard ×1 / wide ×1.6）。按钮 0.5.6 起改直角，
+        # 原先的 --ef-cut-k / --ef-cut-btn 两档已无消费者，删掉。
         f"--ef-cut-action:{4 * variant['cutK']:g}px;"
         "--ef-snap:cubic-bezier(0.16,1,0.3,1);"
         "--ef-mech:cubic-bezier(0.7,0,0.2,1);"
@@ -274,10 +304,11 @@ def build_preamble(variant: dict) -> str:
         "--ef-hatch:repeating-linear-gradient(-45deg, transparent 0 5px,"
         "color-mix(in srgb, var(--ef-ink) 22%, transparent) 5px 6.5px);"
     )
-    # primary：浅色=墨（text-primary 文字可读），深色=强调色（深底上可读）
+    # primary：深浅两套都取墨。强调色只做填充，不做正文/数字的文字色。
     light = color_block(variant["light"], INK_LIGHT, INK2_LIGHT, DANGER_LIGHT,
-                        hex_to_hsl(INK_LIGHT), hex_to_hsl(INK_LIGHT))
-    dark = color_block(variant["dark"], INK_DARK, INK2_DARK, DANGER_DARK, a_hsl, a_hsl)
+                        hex_to_hsl(INK_LIGHT), hex_to_hsl(INK_LIGHT), light=True)
+    dark = color_block(variant["dark"], INK_DARK, INK2_DARK, DANGER_DARK,
+                       a_hsl, hex_to_hsl(INK_DARK), light=False)
     dark_own = (
         f"--ef-ink:{INK_DARK};--ef-ink2:{INK2_DARK};"
         f"--ef-paper:{variant['dark']['paper']};--ef-panel:{variant['dark']['panel']};"

@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "id": "github.orge-8.endfield-theme",
-  "version": "0.5.5",
-  "name": "endfield-theme",
+  "version": "0.5.6",
+  "name": "终末地主题",
   "description": "终末地风格 WebUI 主题：注入式设计语言覆盖，六维外观可配置，官方风格让位，操作反馈动效",
   "author": {
     "name": "orge-8",
@@ -26,6 +26,12 @@
   ],
   "i18n": {
     "default_locale": "zh-CN"
+  },
+  "display": {
+    "icon": {
+      "type": "local",
+      "value": "icon.svg"
+    }
   },
   "plugin_type": "extension"
 }

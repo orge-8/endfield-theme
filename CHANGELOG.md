@@ -1,5 +1,399 @@
 # Changelog
 
+## 0.5.6 (2026-11-30)
+
+切角收敛。**这是语法修订，不是修 bug**：0.4.0 起写的「切角=可点击」让整行、整卡、
+徽章都带上了角，页面上角太多、26px 大角最扎眼。新判据写进 README：
+**切角=按下立刻有结果的小控件；整行/整卡用左色条与描边表达可点。**
+
+### 切角从 10 处收到 2 处
+
+保留（小控件，按下立刻有结果）：
+
+- `.dashboard-button` —— 按钮，`--ef-cut-btn`（8px，随 cut 档缩放）
+- `[data-observation-card-action]` —— 卡片标题条上的小图标键，`--ef-cut-action`（4px）
+
+去掉（大块 / 不可点 / 与当前态重复表达）：
+
+| 去处 | 原来 | 现在 |
+|---|---|---|
+| 侧栏当前项 `[data-dashboard-nav-item][data-active]` | 黄块 + 右下角 | 黄块 + 加粗 |
+| 移动端标签栏当前项 `[aria-current=page]` | 黄块 + 右下角 | 黄块 + 加粗 |
+| 首页键位 `[data-observation-key][data-active]` | 黄块 + 右下角 | 黄块 + 加粗 |
+| 首页图标键 `[data-observation-icon-key][data-active]` | 黄块 + 右下角 | 黄块 |
+| 可选列表行 `[data-dashboard-list-item]` | 整行右下小角 | 直角 + 悬停 2px 左色条 |
+| 统计按钮行 `button[data-stats-row]` | 整行右下小角 | 直角 + 悬停 2px 左色条 |
+| 未读徽章 `[data-board-badge]`、主徽章 `.bg-primary.text-primary-foreground` | 强调色块 + 角 | 强调色块，不可点所以直角 |
+| 插件市场整卡 `[data-plugin-market-card]` | 26px 大角（三角遮罩 + 斜边线） | 直角，可点靠悬停/聚焦描边（深色转强调色）；底部 26px 切角留白一并移除 |
+
+### 浅色下强调色填充补 1px 墨边（用户："黄色和白色之间的边界不清晰"）
+
+- 实测：黄 `#FFFA00` 压在纸 `#F4F4F2` / 面板白上，**边界对比度 1.01–1.15**——等于没有边。
+  受影响的都是"靠一块黄表达状态"的部件：勾选框、开关、单选、徽章、磁盘占用条、
+  状态灯、未读标记、统计系列条、主按钮悬停时的黄穿。
+- 改法：`html:not(.dark) :is(…):not([data-observation-sidebar='true'] *)` 上
+  `box-shadow: inset 0 0 0 1px var(--ef-ink)`。用 inset shadow 而不是 border：
+  不动布局（8×8 的状态灯不会被挤成 6×6），且跟着直角与 clip-path 一起裁。
+  墨对黄 13:1，边立刻成立。
+- 排除两类：
+  - 深色主题（黄对 `#191919` 是 15.8:1，本来就有边）；
+  - 深色命令栏（两套配色恒深）里的黄块 —— 在深底上套黑线只是徒增一条暗边。
+- 整行/整条**不描边**：选中行加一圈黑会变成"带框卡片"，违背"用细线分区"。
+  改为 `inset 3px 0 0 var(--ef-ink)` 左墨条：既是形状标记，也是打印/强制色
+  （背景被丢掉）时的备份。
+- 次级/轮廓按钮悬停时底色换强调色，边框同步从强调色改成墨色（原来是黄底黄框＝没边）。
+- 主按钮的黄穿墨线画在 `::before`（黄层）上 —— 写在外层会被黄层盖住。
+- 统计页 KPI 的 9px 微型趋势柱例外：浅色改用 `--ef-ink2`（9px 柱描边会像一排梯子），
+  深色仍取强调色。
+- 验证：新增 `test_accent_fills_have_edge_in_light`（删掉描边规则即红，已实测变异）；
+  六页浅色实测"无边黄块 = 0"，深色保持原样；门禁 `PASS 37 / smoke OK / pytest 83 passed`。
+
+### 描边那一版的两处返工（用户："不好看，而且有些黄色溢出来了"）
+
+上一版给所有强调色填充一律加 1px 墨线，真机暴露出两个问题，都改了：
+
+1. **黄色溢出到黑线外侧**：开关/勾选/单选自带 `border`（开关 2px 透明、勾选 1px 强调色），
+   `background-clip` 默认是 border-box，填充色会铺满边框区。内描边画在边框里侧，
+   于是变成「黄边 → 黑线 → 内容」三层。改成**把已有边框直接染墨**，不再叠内描边：
+   不新增线条、不改布局、黄也不会漏出去。
+2. **开关黑框和黑拇指糊成一块**：宿主是 20px 高 + 16px 拇指 + 2px 边框，正好填满。
+   边框染黑后拇指贴上边框，看不出是开关。浅色下把开关边框收到 1px，上下各留 1px 黄缝，
+   「黑框 / 黄轨 / 黑拇指」三段分开才成立；关态一并染墨（浅灰轨道压白底也只有 1.35:1）。
+
+顺带按 skill 的规定修了一处**用法错误**：
+
+- 比例条 / 计量条 / 滑块轨道在浅色下改用 **trace（墨）** 填充，不再用强调色。
+  skill 写的是「强调色只给当前位置 / 可点击 / 醒目提醒，比例条用 trace」；
+  之前用黄填充比例条，既没有边界（1.1:1），套上 1px 黑框又变成一排「空心方框」。
+  深色仍保留强调色（黄在深底上可见）。实测磁盘占用条现在读起来像仪表，不再像选框。
+
+验证：`test_accent_fills_have_edge_in_light` 已同步（新增"有边框控件走染墨""比例条走墨填充"
+两条断言）；六页浅色复查无「无边黄块」、无「黄溢出」；门禁 `PASS 37 / smoke OK / pytest 83 passed`。
+
+### 真机第二轮：页签图标、计量条外框、徽章描边、悬停字
+
+四张截图逐条对到根因，改完之后每条都用真机量过：
+
+| 截图里看到的 | 根因 | 改法 |
+|---|---|---|
+| 「分工 / 模型库」当前段只剩文字，图标不见了 | 宿主写死 `[data-state=active] [data-dashboard-folder-tab-icon] { color: hsl(var(--primary)) }`；浅色 primary=墨，压在墨底上；深色反过来（底 #EDEDED、图标也 #EDEDED） | 当前段图标 `color: inherit`，跟文字同色，两套配色自洽 |
+| 计量条黄段和白色面板糊在一起 | 黄段右端就是整条右端，压在面板上没有边（1.1:1） | 整条给一圈 1px 墨框，画在 `::after` 上——`inset box-shadow` 会被 100% 宽高的段子元素盖住（先试过，框完全看不见） |
+| 橙色「兼容模式」标记被套了一圈黑框 | 第 19 节的描边清单里有 `[data-dashboard-badge='true']`，把 outline 变体（自带细线）和插件的彩色内容标记一并套上 | 从清单移除；强调色填充的徽章本来就带 `bg-primary + text-primary-foreground`，第一条选择器已覆盖 |
+| 鼠标放到「重新加载」上，整块变黄、字没了 | 主按钮黄穿层 `z-index: 0`——定位元素会盖住**裸文本节点**（不是 `<span>`，`.dashboard-button--default > *` 那条子规则管不到它） | 按 skill 套件的写法：按钮 `isolation: isolate` + 黄层 `z-index: -1`，黄层落在「按钮背景之上、文字之下」 |
+
+顺带收掉一处**双份规矩**：分段计量条的配色原来有两份 `!important` 抢同一个元素——旧的「emerald→强调色、amber→斜线纹」在 19 节之外，就出现深色下「成功黄、失败也黄」，两段分不出来。现在只有一份语义映射（成功/运行=墨、加载中=墨 45%、熔断=墨 72%、失败=强调色、空闲=细线色），深浅共用；「占比条绿块→强调色」那条附加了 `:not([data-dashboard-segmented-meter='true'] *)`，不再越权。
+
+验证：
+
+- 新增 `test_no_edge_regressions_from_real_device`，四条修复各一条断言。**四条都做了变异验证**：把页签图标改回主色 / 去掉计量条外框 / 把徽章加回描边清单 / 把黄层改回 `z-index: 0`，用例逐一变红；还原后 84 passed。
+- 真机（本机 MaiBot 1.4.8 + Edge）复核：页签当前段图标色 = 字色（浅色 `#F4F4F2`、深色 `#191919`）；计量条 `::after` 实测 `inset 0 0 0 1px`；`[data-dashboard-badge]` 的 `box-shadow: none`；市场页悬停 `我知道了` 按钮为黄底黑字。
+- 浅色七页（`/`、`/plugins`、`/plugin-config`、`/settings/components`、`/statistics`、`/logs`、`/config/model`）扫描：无边黄块 **0**、黄底浅色字 **0**。
+- 门禁 `check_plugin PASS 37 / smoke OK / pytest 84 passed`。
+
+### 一轮返工：图表/状态点取墨、计量条分段、按钮改直角
+
+用户连发四张真机截图（图表黄柱、模型花费黄条、状态点黄方、编辑按钮缺角），逐条处理：
+
+| 位置 | 问题 | 改法 |
+|---|---|---|
+| 请求趋势柱 / Token 图 | 黄柱压白底没有边 | 浅色 `recharts` 柱改 `fill: var(--ef-ink)` |
+| 模型花费分布条 + 图例 | 同上，且 100% 一条黄杠 | 浅色 `--stats-series-*` 改墨阶（100 / 72 / 46 / 26 / rule） |
+| 状态点（在线/已连接/已启用） | 8px 上叠了「黄边框 + 墨内描边」三层，放大看是套框小黄方 | 浅色直接取墨块，去掉描边与边框色 |
+| 插件统计条 | **我上一版把所有分段刷成墨色**，"已启用 9 / 已禁用 6" 并成一条黑杠，读不出 | 按语义分段：成功=墨、加载中=墨 45%、熔断=墨 72%、失败=强调色（"要看一眼"，红色仍只给删除） |
+| 选中会话行右侧的设置齿轮 | 宿主用 `text-background`（纸色）画图标，压黄底看不见 | 强调色底上的 `button / svg` 一律取墨 |
+| 编辑按钮右下缺角 | 填充按钮带 1px 边框时，clip-path 把斜边那道边框一起裁掉 | **按钮改直角**。斜边补线试过两版都不成立（画在切边上被裁；内缩 1px 变成浮着的黑杠），放弃 |
+
+连带清理：`--ef-cut-btn` 与 `--ef-cut-k` 失去消费者，从 preamble 删除；切角只剩
+`--ef-cut-action`（卡片标题条上的图标键 4px，仍随 cut 档缩放）。配置页「切角幅度」
+说明改为「只影响卡片标题条上的图标键」。
+
+验证：门禁 `PASS 37 / smoke OK / pytest 83 passed`；浅色六页复查无"无边黄块"、无"黄溢出"；
+分段计量条实测两段可分（919px 墨 + 115px 黄）。图表因本机无数据，用注入的同一份 CSS
+在本地复现三个元素验证取墨生效。
+
+### 深色 primary 从强调色改为墨色
+
+- 症状：深色插件页一页有 **1268 个黄字**（每张卡 4 个数字：下载 / 评分 / 装 / 天数），
+  绿色统计页的"查看明细"等也带黄。强调色被当成了正文色，与「单一强调色只做填充」冲突。
+- 根因：`--color-primary` 在深色取强调色（当时理由是"深底上黄可读"）。宿主大量用
+  `text-primary` 渲染**数字与次要标签**，可读不等于该用。
+- 改法：深浅两套 primary 都取墨（深色 `0 0 0% 92.9%`）。强调色回到纯填充语义
+  （按钮 / 开关 / 进度条 / 当前导航 / 徽章）。
+- 实测：深色插件页黄字 **1268 → 0**，黄填充仍是 5 处（侧栏当前项、开关滑块等）；
+  统计页 15 处、日志页 15 处黄填充不变。浅色无变化。
+- 反向断言：`test_preamble_primary_is_ink_in_both_schemes`（把深色 primary 改回 accent 即红）。
+- 注：`--color-primary` 被宿主当 `hsl(var(--color-primary))` 用，只能塞 HSL 三元组；
+  塞 hex 会让整条声明失效、颜色回落到继承值（调试时踩过）。
+
+### 日志页与统计页的彩色全部归零（真机审计）
+
+真机（本机 MaiBot 1.4.8 + Edge）逐页量过之后补的一组，全部有实测数据：
+
+| 位置 | 原来 | 现在 |
+|---|---|---|
+| 日志模块名 | 宿主按「模块名 → 调色板」写成**内联 style**（蓝 `#5F87FF` 30+ 处、青 `#008080` 12 处、橙 `#FFAF00` 3 处） | 次要墨 `--ef-ink2` |
+| 日志级别标签 | `bg-sky-500/10 text-sky-700 ring-sky-500/20` 等 | 浅填充 + 墨字，彩色描边环一并清零 |
+| 日志正文 | 深色下出现黑字压 `#2E2E2E`，实测 **1.54:1** | 墨字；ERROR/CRITICAL 用 600 字重区分 |
+| 统计页系列色 | 宿主在 `[data-statistics-page]` 上用更高特异性把 `--color-chart-2/3` 换成绿/青，实际渲染出绿/蓝/橙/粉四条 | `--stats-series-*` 改成「强调色 + 墨阶」，与首页柱图同一套 |
+| 统计页告警数字 | `--stats-alert` = 红，`100.0%` 这类读数标红 | 墨色；红色只留删除 |
+| 色系覆盖 | 只清了 emerald/green/sky/blue/indigo/amber/orange/yellow 八个 | 补齐到 16 个（加 red/lime/teal/cyan/violet/purple/fuchsia/rose），并连同 `color` 一起写 |
+
+顺带两处：
+
+- `[class*='text-muted-foreground/']`（宿主的 80% 透明度变体）会把深色下次要文字从 6.3:1 拉到
+  4.43:1，压在 11px 上刚好不达标；直接回到不透明的 `--ef-ink2`。
+- 上一轮报的「浅色次要文字 `#A3A3A3` 压白板 2.6:1」**是我的审计脚本错了**：它给深色侧栏里的
+  文字配了页面纸色当底。逐元素按最近不透明祖先取底后复测，`#A3A3A3` 全部落在深色面上，
+  实测 5.38–6.76，全部达标。这条撤回。
+
+验证：`test_log_page_inline_colors_taken_over`（删掉日志两条接管规则即红）；门禁
+`PASS 37 / smoke OK / pytest 82 passed`；实测日志页深浅两套只剩「强调色 / 墨 / 次要墨 / 细线」四种颜色。
+
+### 提示条误伤图表 tooltip 与加载占位
+
+- 症状（真机）：页面底部凭空冒出一个「白底细框 + 左侧一面黄色小旗」的框，
+  关不掉、也不像提示。
+- 根因：第 9 节提示条外观写的是 `[role='status'], .toast, [data-dashboard-toast='true']`。
+  宿主的**图表 tooltip**（`.recharts-default-tooltip`）、路由加载占位、各类 live region
+  全都带 `role="status"`，于是统一被套上 `border-left: 4px` 竖旗。
+  0.4.3 只给「含 `.animate-bounce` 子元素」的那一种加了豁免，其余仍中招。
+- 改法：提示条只上给真 toast —— `[data-dashboard-toast='true'], .toast,
+  [role='status'][data-state]`（toast 由宿主打 `data-dashboard-toast`，Radix toast 另带
+  `data-state`）；图表 tooltip 自身补 `border-left: 1px solid var(--ef-rule)`，四面细线。
+- 反向断言：`test_notice_skin_only_on_real_toast` —— 选择器改回裸 `[role='status']`，
+  或 tooltip 重新出现 4px 左框，立即红。
+
+### 插件图标
+
+- `_manifest.json` 新增 `display.icon`（`type: local, value: icon.svg`），WebUI / 插件中心
+  按插件目录内的 `icon.svg` 显示图标。
+- 图标换成「极简看板」：纸色底 + 细线切角画框 + 顶部三色条 + 左侧深色命令栏
+  + 主区宽体墨色字标与记录行 + 一块强调色按钮。24px 下左侧命令栏与三色条仍可辨。
+  已补 `<title>` / `<desc>` / `role="img"`（原文件无）。
+- 图标强调色用标准黄 `#FFFA00`，与 0.5.0 起的默认 accent 一致；三色条中段也随强调色
+  （与 CSS 里品红 / `--ef-accent` / 薄荷的取色规则对齐），不是固定青柠。
+
+### 配置与产物变化
+
+- `--ef-cut-sm` / `--ef-cut-panel` / `--ef-cut-badge` 三档没人用了，从 preamble 删除；
+  只留 `--ef-cut-k` / `--ef-cut-btn` / `--ef-cut-action`。
+- 配置页「切角幅度」说明改为「只影响按钮与卡片图标键，整行整卡一律直角」（中英同步）。
+- `--ef-cut-panel` 移除后，插件市场卡片底部多出的 26px 留白消失，间距回到宿主原值。
+
+### 验证
+
+- 新增反向断言 `test_cut_only_on_small_controls`：列表行 / 统计行 / 徽章 / 当前导航项 /
+  首页键位 / 标签栏 / 整卡任一处把 `clip-path` 加回来，用例立刻红。
+  已实测：向徽章注入 `clip-path` 后该用例 FAIL，还原后 77 passed。
+- `test_market_card_square_with_hover_border` 替代原先的「大切角」用例，
+  断言 `::after` 遮罩已删除、悬停描边仍在、切角留白已移除。
+- 门禁：**PASS 3 / SKIP 0 / FAIL 0**；pytest **77 passed**；smoke OK。
+- 未做真机复核（改的是纯 CSS 产物与 token，无 JS 行为变化）。
+
+### 真机第三轮：悬停柱消失、图例方块无边、标题三色条
+
+四张截图对到三个根因，两个是**我自己的规则越界**：
+
+| 截图里看到的 | 根因 | 改法 |
+|---|---|---|
+| 鼠标移到柱子上，柱子「看不见了」 | recharts 悬停时给整列画 `<rect class="recharts-rectangle recharts-tooltip-cursor">`，原生是 12% 淡带；第 19 节「数据取墨」把所有 `.recharts-rectangle` 刷成实心墨，23px 的带子把 14px 的柱子整个吞掉 | 光标带排除在刷墨之外，固定 `color-mix(--ef-ink 12%)`。深浅都写 |
+| 表格里 `mimo-v2.5` 前面的小方块只剩一团黄、边界不清 | 浅色只改了页面内的 `--stats-series-*`，但宿主把它们定义成 `hsl(var(--color-chart-N))`，而 **`--color-chart-1` 两套配色都取强调色**；系列 5–7 更是 `chart-1/2/3` 的 50% 版。第 5 个以后的模型就落回黄色 | 源头改：浅色 `--color-chart-1..5` 换成墨阶（`#161616/#4E4E4E/#8A8A8A/#B9B9B9/#D9D9D9`），`--board-chart-1` 同步取墨；页面内 `--stats-series-5..7` 补齐 |
+| 图例小方块形状糊 | 10px 方块靠填充表达边界，浅阶（26% / 12%）压白纸只有 1.2–1.9:1 | 色块加 1px 墨边、去圆角。**必须排除 `[style*='width']`**——占比条分段用同一个变量，但每段都带行内 width，一刀切会让 100% 占比条变成一排黑框（已实测排掉） |
+| 标题下那条品红/黄/薄荷的小色带「不好看」 | 全站唯一的彩色，48px 里三个 16px 饱和色块，读起来像印刷套准标记 | 改成一条 3px 墨条，上下留白（`margin: 0.5rem 0 0.75rem`）。色带还在，只表达「这里开始」 |
+| 768 宽底部标签栏的当前项「首页」 | 整格黄块压在纸色标签栏上，1.1:1，看不出是一格按键（1500 宽的扫描扫不到，标签栏只在窄屏出现） | 加进浅色描边名单：`[data-mobile-tab='true'][data-active='true']` |
+
+侧栏的品牌标记（`[data-observation-logo-mark]` 三格）保持原样：那是 logo，不是页面装饰。
+
+验证：
+
+- 新增 `test_light_chart_series_are_ink`、`test_chart_hover_cursor_stays_a_tint`、
+  `test_legend_swatches_have_edge_in_light`；`test_structural_page_titles_use_real_content`
+  改为断言「墨条且不含 `--ef-tri-a` / `linear-gradient`」。pytest **87 passed**。
+- 真机（本机 MaiBot 1.4.8 + Edge）实测：悬停光标带 `fill` 从 `rgb(22,22,22)` 变
+  `color(srgb .086 .086 .086 / .12)`，柱子在带子里仍是唯一实心块；图例 10×10 色块
+  `box-shadow: inset 0 0 0 1px rgb(22,22,22)`、`border-radius: 0`，而 238×12 / 441×24 的
+  占比条分段**没有**被描边；标题起始条 `background: none` + `::after` 墨色。
+- 深浅两套 + 1500 宽复看首页与统计页，无新增无边块、无错色。
+
+### 真机第四轮：深色下黄底上的字与灯
+
+三张深色截图，其实是**同一个根因**的三个表现：黄底上的前景色写成了 `var(--ef-ink)`，
+而 `--ef-ink` 跟着配色走（深色 = `#EDEDED`）。
+
+| 截图里看到的 | 位置 | 为什么 |
+|---|---|---|
+| 当前导航项「模型」的立方体图标是白的 | 侧栏 | `:is(button, svg) { color: var(--ef-ink) }`，深色下等于 `#EDEDED` |
+| 选中会话行的标题、右侧齿轮是白的 | 会话列表 | 标题 `<strong>` 根本没被覆盖；齿轮命中同一条 `var(--ef-ink)` |
+| 选中项里「学习 / 使用」两个状态灯消失 | 学习页 | 灯本身就是强调色填充，黄压黄 |
+| 选中项左边一道白缝 | 学习页 / 记录行 | 左墨条 `inset 3px 0 0 var(--ef-ink)`，深色下是 3px 白条 |
+
+改法：
+
+- 新增 token `--ef-on-accent: #161616`，写在 `shared` 里（两套配色同值，不跟主题走）。
+  黄底上的字/图标/描边一律用它，不用 `--ef-ink`。
+- 覆盖范围从「按钮和 svg」扩到**黄块里的每个后代**：
+  `:is(容器) *:not([data-conversation-avatar='true'] *):not(.dashboard-button--default *)`。
+  头像除外（它压着自己的深/浅底，取墨会变成黑字压黑底），主按钮除外（自带墨底反白）。
+- 状态灯按「填充」处理：黄块上的灯取墨，灭灯取墨 40%（灰点在黄底上仍读得出是灭的）。
+- 选中记录行的左墨条改用 `--ef-on-accent`：深色下从「白条夹在黄底左边」变成一条墨脊。
+
+验证：
+
+- 新增 `test_on_accent_ink_is_scheme_independent`：token 只能定义一次且恒为 `#161616`；
+  该族规则的文字/填充色不得出现 `var(--ef-ink)`（描边色允许）；左墨条必须用 on-accent。
+  **三次变异验证**：后代取墨改回 `--ef-ink` → 红；亮灯背景改回 `--ef-ink` → 红；
+  左墨条改回 `--ef-ink` → 红（同时打到旧的描边用例）。
+- 真机实测（深色）：导航 svg `stroke` `rgb(237,237,237)` → `rgb(22,22,22)`；
+  会话行 `<strong>` / 齿轮 `rgb(237,237,237)` → `rgb(22,22,22)`；
+  状态灯 `rgb(255,250,0)` → `rgb(22,22,22)`；左边缘像素 `#EDEDED` → `#161616`。
+- 全站审计脚本（黄底 × 前景对比度 < 3:1 的文字与 svg）：七页 × 深浅 = **0 处**。
+  审计本身做了变异：把 `--ef-on-accent` 临时改成 `#EDEDED`，立刻报出 2 处 1.06:1。
+- 门禁 `check_plugin PASS 37 / smoke OK / pytest 88 passed`。
+
+### 真机第五轮：命令栏里的悬停底色、品牌标记、输入框里的图标按钮
+
+| 截图里看到的 | 真因 | 改法 |
+|---|---|---|
+| 浅色主题下，会话行右侧的设置齿轮是「浅灰方块 + 浅色图标」，几乎看不见 | `.dashboard-button--ghost:hover { background: var(--ef-chip) }`——浅色主题的 chip 是 `#E4E4E0`，而侧栏命令栏两套配色都是深色。图标那头由 `[data-observation-sidebar] .dashboard-button--ghost { color: #EDEDED }` 固定成浅色，于是 1.06:1 | 侧栏内单独给悬停底色 `#3A3A3A` + 浅色图标，实测 8:1 |
+| 品牌标记是品红/黄/薄荷三块 + 2px 纸色外框，像印刷套准色标 | 三色条带在两套配色里都压在深色命令栏上；48px 里三个饱和色块是整站唯一的彩色 | 收成三格墨白竖条（2px 缝、无外框），强调色只留给右边的 MAIBOT 名牌 |
+| 「聊天流 ID」填了值之后，✕ 掉到输入框下沿，放大镜也被顶下去 | `.dashboard-button { position: relative }` 与宿主清空按钮的 `.absolute` 同特异性、本表更靠后——✕ 变回文档流，撑高包裹层 36 → 65px；搜索图标的 `top-1/2` 按 65px 算，自然下沉 | 把 `position: relative` 从 `.dashboard-button` 挪到 `.dashboard-button--default`（只有它要定位，黄穿层是绝对定位的 `::before`） |
+
+第三条最容易看走眼：空输入框不渲染清空按钮，所以空白表单一切正常；只有**填了值**才暴露
+（第一次按 4 个宽度量都量不出问题，就是因为没填值）。
+
+顺带清账：`--ef-tri-a` / `--ef-tri-c` 与 `TRI_A` / `TRI_C` 失去最后一个消费者，整组删除。
+
+验证：
+
+- 新增 `test_command_bar_uses_fixed_dark_surfaces`：侧栏 ghost 悬停必须 `#3A3A3A`（不许 `var(--ef-chip)`）、
+  标记必须无外框且竖条统一 `#EDEDED`、preamble 里不许再有 `--ef-tri-`。
+  新增 `test_base_button_does_not_claim_position`：`.dashboard-button` 不许声明 `position`，
+  `.dashboard-button--default` 必须保留 `relative`。**三条变异各红一次**。
+- 真机实测（浅色主题）：齿轮 `background: rgb(58,58,58)` / `color: rgb(237,237,237)`；
+  品牌标记 `border-top-width: 0px`、三格全 `rgb(237,237,237)`；
+  填值后的「聊天流 ID」：包裹层 `36px`（原 65px）、✕ `position: absolute` 落在右侧
+  `[664,356,28,28]`、放大镜 `[345,362,16,16]`，两者中线都在 370（输入框 352..388）。
+- 主按钮未被误伤：静止 `::before` `matrix(0,0,0,1,0,0)`，悬停变 `matrix(1,...)`（黄穿仍在）。
+- 门禁 `check_plugin PASS 37 / smoke OK / pytest 90 passed`。
+
+### 真机第六轮：悬停抢戏
+
+四张截图都是「鼠标放上去」这一件事：悬停不该改语义，也不该挡住内容。
+
+| 截图里看到的 | 真因 | 改法 |
+|---|---|---|
+| logo 上多一圈黄框 | 宿主拿 `--color-ring` 画 2px 环，深色下 trace = 强调色，于是标识被套了个黄框 | 标记在 logo 悬停/聚焦时不画环 |
+| 日历里鼠标划过整周都在抖，左边落一条黄竖线 | react-day-picker 是 `<table role="grid">`，被「记录行语法」抓走：`tbody tr:hover{translateX(6px)}` + 首格 `::before` 色条 | 整组对 `table[role='grid']` 关掉 |
+| 配置分区下拉里一条黄条跟着鼠标走；改灰底后又成了「贴在行上的浅灰方块」 | 每一行其实是 secondary 按钮，落进「次级按钮悬停换强调色」；改灰底只是把黄换成灰——这一列里「当前分区」是实心黄块，悬停再填一块（无论黄灰）都是多出来一个方块 | 悬停不填底：只描一圈 1px 细线 + 文字转墨 |
+| 黄方块里一个白图标 | 宿主把图标颜色写死在子元素上（`text-background`），只改按钮的 `color` 压不住 | secondary / outline 悬停时，后代 `svg/span` 一并取 `--ef-on-accent` |
+
+图标那条**故意不写 `--default`**：主按钮的黄是一层 280ms 擦入的伪元素，图标若立刻转墨，
+前 100ms 会压在同为墨色的按钮底上「消失」一下；它靠 `color` 继承翻色即可（实测已正确）。
+
+验证：
+
+- 新增 `test_hover_does_not_steal_the_spotlight`，四条各一条断言。
+  **三次变异各红一次**：日历色条改回 `content: ''`、分区下拉悬停改回 `var(--ef-accent)`、
+  logo 改回画 `2px` 环；另有一次变异（把 `--default` 塞回图标规则）也红。
+- 真机实测：logo 标记悬停 `box-shadow: none`；日历 `<table role=grid>` 的 `tr` `transform: none`、
+  首格 `::before` `content: none`。
+- **未复核**：分区下拉悬停与 secondary 按钮的图标色，本轮在本机没能再次打开那个下拉
+  （触发器的位置随布局漂移，坐标点击打空），两条只有单测 + 变异证据。
+- 门禁 `check_plugin PASS 37 / smoke OK / pytest 91 passed`。
+
+### 真机第六轮补：那条规则其实一直没命中（用户："装到本机了吗，我没看出来变化"）
+
+上一轮的分区下拉修复有**两个错**，都是"写了但没生效"，所以真机上看起来像没装：
+
+| 问题 | 真因 | 改法 |
+|---|---|---|
+| 悬停仍然整行变黄 | 属性名写成 `data-config-section-menu`，宿主实际是 `data-config-section-menu**-row**`。规则一条都没匹配，而且单测断言里写的也是同一个错词，测试照旧绿 | 选择器改 `-row`；测试里加一条「不许再出现少了 -row 的写法」 |
+| 改灰底后仍有一块浅灰方块贴着文字 | 那块灰**不是行的悬停底色**，是宿主 modern 的滑动高亮层 `div[data-modern-glide-highlight]`：绝对定位、行的**兄弟节点**，行悬停时贴到该行文字区（96×18，不是整行 142×36），底色 `hsl(var(--accent)/0.11)` 压 #222 = **#383838**。前面所有"改行的背景"的规则都碰不到它 | `[role='menu']:has([data-config-section-menu-row]) > [data-modern-glide-highlight] { display: none }`——只关这个菜单的滑动填充，别处的菜单高亮不动 |
+
+定位过程（免得下次再猜）：逐层对比像素 → `#383838` 不在任何元素的 computed `background` 上 →
+把所有"行/项"的背景改成红/绿做覆盖实验 → 关掉主题样式表，灰块随之消失，确认是主题引入 →
+用 CDP `CSS.getMatchedStylesForNode` 找到 `[data-modern-glide-container]` 这一层。
+最后用"鼠标移开仍在同一点"排除了 `:focus`。
+
+验证：
+
+- 真机实测（1500 宽 · 深色 · 本机 1.4.8）：悬停「能力」行，行 `background: rgba(0,0,0,0)` +
+  `box-shadow: rgb(53,53,53) 0 0 0 1px inset`；滑动高亮层 `display: none`；
+  该行截图里 `#383838` 像素 **24141 → 18**。
+- 单测 `test_hover_does_not_steal_the_spotlight` 增两条断言（`-row` 命名、滑动层 `display:none`）；
+  **变异验证**：把滑动层那条改回 `display: block` → 立刻红。
+- 门禁 `check_plugin PASS 37 / smoke OK / pytest 91 passed`；本机 `index.html` 166,589 字节，
+  含 `id="endfield-theme-style"`，宿主 `plugin_usage.json` 里有 `github.orge-8.endfield-theme`。
+
+> 上面「悬停只描 1px 细线」的结论已被下一节推翻（用户要求整行变黄）。这一节保留为
+> **定位记录**：属性名错词、`data-modern-glide-highlight` 这两条教训仍然成立。
+
+**教训**：选择器写错不会报错，只会静默失效；断言里写同一个错词，就等于把错词钉成"预期"。
+凡是"改了没反应"，第一步不是再加规则，而是先在真机 `document.querySelectorAll(选择器)` 里数节点。
+
+### 文件拆分：样式表按设计分节 10 份、测试按主题 11 份
+
+起因是仓库自己的 pre-commit 体积门禁（单文件 ≤ 20 KB）：`theme/endfield-theme.css`
+长到 103 KB、`tests/test_endfield_theme.py` 长到 100 KB，提交被拦。拆的时候只动**组织方式**，
+不动任何一个字节的行为：
+
+- **样式**：按原有的 `/* ===== N. 标题 ===== */` 分节切，`theme/parts/` 下 10 个文件
+  （`00-shell` `10-controls` `20-board` `30-widgets` `40-inputs-overlay`
+  `45-notice-data` `50-texture-motion` `60-mobile-fx-audit` `65-light-edges`
+  `70-accent-hover`），`plugin.load_theme_css()` 按文件名顺序拼接后过门控。
+  拆分前后**拼接结果逐字节相同**（103,578 字节），本机注入后的 `index.html` 仍是
+  166,714 字节，与拆分前一致。
+- **测试**：`conftest.py` 只留 `module` / `env` 两个夹具，共享函数与常量进 `_util.py`，
+  11 个 `test_*.py` 按主题切（变体 / 注入 / 看板 / 让位与反馈层 / 侧栏与图表 /
+  动效 / 无障碍×2 / 结构×3）。
+- 新增 `tests/test_css_parts.py`：分节头必须**恰好各一次且顺序正确**、每份 < 20 KB、
+  旧单文件必须不存在、拼接后大括号配平且首尾完整。这四类错浏览器都不会报错，
+  只会让某段皮肤悄悄失效。
+
+验证：`pytest 96 passed`（原 91 + 新增 5），门禁 `PASS 3 / SKIP 0 / FAIL 0`；
+本机实例同步后注入大小 166,714 字节不变。
+
+### 插件名改中文：`endfield-theme` → `终末地主题`
+
+插件中心的索引（`plugins.json`）只存 `id` + `repositoryUrl`，**界面显示名取自仓库里的
+`_manifest.json`**，所以改名要发新版本才会体现在插件中心里。本次只改显示名：
+
+- `_manifest.json` → `"name": "终末地主题"`；
+- `id` 保持 `github.orge-8.endfield-theme` **不动**（改了 id 等于另一个插件，现有收录会断）；
+- `version` 仍 0.5.6（未发布，与其他改动一起发）；
+- README 标题同步为「终末地主题（endfield-theme）」，仓库名与代码里的标识（`STYLE_ID`、
+  日志前缀）不改——那些是内部标识，不是展示名。
+
+`check_submission.py` 复跑：**PASS 26 / FAIL 0 / WARN 3**（WARN 是原有的
+`maibot_dashboard` 依赖声明、`docs/` 里的示例路径、跨目录读取，未新增）。
+
+### 悬停改回整行强调色（用户："能否让悬停整行变黄"）
+
+上一轮为了消掉"跟着鼠标走的方块"，把悬停收成了 1px 细线；用户明确要整行变黄，改回来——
+但这次是**明确的按行填充**，不是宿主的滑动高亮：
+
+- 行：`background: var(--ef-accent)`，`box-shadow: none`，`border-color: transparent`；
+- 行内所有后代（钉固 `svg`、文字、✓）：`--ef-on-accent`（恒 `#161616`），
+  **不许出现 `var(--ef-ink)`**——深色下它是 `#EDEDED`，就是第四轮"白图标压黄底"；
+- 键盘/Radix 高亮（`data-highlighted`）与 hover、`focus-visible` 同一套，
+  鼠标和方向键看到的是同一种黄；
+- 宿主的滑动高亮层**继续 `display: none`**：整行已经黄了，再滑过来一块 11% 白灰
+  就是在黄底上盖脏块，也仍然只有 96×18（文字区），会露出"半行黄 + 半行灰"。
+
+实测（本机 1.4.8，深/浅各一次，1500 宽）：
+
+| | 行底色 | 行文字 | 钉固图标 | 滑动层 |
+|---|---|---|---|---|
+| 深色 | `rgb(255,250,0)` | `rgb(22,22,22)` | `rgb(22,22,22)` | `display:none` |
+| 浅色 | `rgb(255,250,0)` | `rgb(22,22,22)` | `rgb(22,22,22)` | `display:none` |
+
+该行截图统计：142×36 的整行里 77,204/81,792 像素是 `#FFFA00`（其余是字形与 1px 边），
+即整行填满、不是只有文字区。
+
+用例 `test_hover_states_are_deliberate`（原名 `..._does_not_steal_the_spotlight`）改为断言
+`background: var(--ef-accent)` + `--ef-on-accent` + 禁止 `--ef-ink`；变异（把黄底改回透明）立刻红。
+门禁 `check_plugin PASS 37 / smoke OK / pytest 91 passed`。
+
 ## 0.5.5 (2026-11-28)
 
 插件卡右下切角重做，以及「已安装」徽章仍然只露一半。

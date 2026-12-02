@@ -1,0 +1,40 @@
+#!/bin/sh
+# 提交前体积门禁：单个文件超过 5000 token（按 4 字节/token 折算 ≈ 20000 字节）拒绝提交。
+# 目的：agent 每次要整文件读，超大文件既慢又容易只读到前半截。
+# 跳过这些「不给 agent 读」的文件：字体、生成素材、追加式历史、lock、构建产物。
+
+LIMIT=20000
+TMP=$(mktemp) || exit 1
+trap 'rm -f "$TMP"' EXIT
+
+git diff --cached --name-only --diff-filter=ACM >"$TMP" || exit 1
+
+fail=0
+while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in
+        # 二进制与字体
+        *.ttf|*.otf|*.woff|*.woff2|*.ttc|*.eot) continue ;;
+        *.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*.pdf) continue ;;
+        # 本项目的静态素材与追加式历史
+        fonts/*|theme/contours/*.svg|CHANGELOG.md) continue ;;
+        # 依赖与构建产物
+        *lock|*.lock|package-lock.json|pnpm-lock.yaml|yarn.lock|poetry.lock) continue ;;
+        dist/*|build/*|node_modules/*|.pytest_cache/*|*.min.js|*.map|*.db|*.log) continue ;;
+    esac
+
+    size=$(git cat-file -s ":$f" 2>/dev/null) || continue
+    if [ "$size" -gt "$LIMIT" ]; then
+        if [ "$fail" -eq 0 ]; then
+            printf '\n[pre-commit] 拒绝提交：以下文件超过 5000 token（约 %s 字节）\n' "$LIMIT"
+        fi
+        printf '  %6s KB  %s\n' "$((size / 1024))" "$f"
+        fail=1
+    fi
+done <"$TMP"
+
+if [ "$fail" -ne 0 ]; then
+    printf '\n请按功能拆成几个小文件后再提交（拆完重新 git add）。\n\n'
+    exit 1
+fi
+exit 0

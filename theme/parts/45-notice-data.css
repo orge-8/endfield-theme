@@ -1,0 +1,175 @@
+/* ============ 9. 提示条：白底细框 + 左侧竖旗（不用红色告警） ============ */
+/* 竖旗是**一条纯线**，不是填充：它旁边没有同色底，可见性只能靠自身与纸的色差。
+   原先用 --ef-accent，浅色下是荧光色压纯白 panel，实测四强调色 × 三纸色 12 组
+   全部不达标（yellow 1.11 / lime 1.21 / ice 1.44 / amber 1.79，要求 >= 3）——
+   等于这条旗不存在。按「底色归主题、文字与线归应用」成对接管的规矩：
+   浅底用墨（压白板 18.1:1），深底用强调色。与焦点环、状态灯的处理一致。
+   黄色仍留在按钮 / 徽章 / 选中态等**填充**语义处，不受影响。 */
+/* 只给**真正的 toast** 上提示条外观。裸 [role='status'] 一律不碰：
+   图表 tooltip（recharts-default-tooltip）、路由加载占位、各类 live region
+   都带这个 role，被套上「4px 竖旗 + 细框」后会凭空多出一个提示框
+   —— 0.5.6 真机表现就是「页面底部冒出一个白底细框、左边一面黄旗」。
+   toast 由宿主标记 data-dashboard-toast，Radix toast 另带 data-state。 */
+[data-dashboard-toast='true'], .toast, [role='status'][data-state] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ef-rule) !important;
+  background: var(--ef-panel) !important;
+  border-left: 4px solid var(--ef-ink) !important;
+}
+html.dark [data-dashboard-toast='true'], html.dark .toast,
+html.dark [role='status'][data-state] {
+  border-left-color: var(--ef-accent) !important;
+}
+/* 报错提示条不再单独着色。
+   宿主把「删除失败」和「保存失败」「学习配置保存失败」等一律标成同一个
+   .destructive 类（toast.tsx:40，无额外 data 属性），CSS 无法区分二者。
+   既然分不开，就统一走上面的墨/黄竖旗，严格执行「红色只给删除」——
+   错误由标题文字「XX失败」表达，不靠颜色。
+   红色仍保留给真正的删除控件：.dashboard-button--destructive、
+   [data-observation-card-remove]。 */
+
+/* ============ 10. 表格/记录行：细线分隔 ============ */
+table, th, td {
+  border-color: var(--ef-rule) !important;
+}
+tr {
+  transition: background-color 100ms var(--ef-mech);
+}
+tbody tr:hover {
+  background: var(--ef-chip) !important;
+}
+/* 统计明细也是记录行：名称 + 真实读数，细线分隔；按钮行悬停落左色条（整行直角） */
+[data-stats-row='true'] {
+  border-bottom: 1px solid var(--ef-rule) !important;
+}
+[data-stats-row='true']:last-child {
+  border-bottom: 0 !important;
+}
+button[data-stats-row='true'] {
+  padding-right: 0.5rem;
+  transition: background-color 100ms var(--ef-mech), transform 200ms var(--ef-snap);
+}
+button[data-stats-row='true']:is(:hover, :focus-visible) {
+  background: var(--ef-chip) !important;
+  color: var(--ef-ink) !important;
+  box-shadow: inset 2px 0 0 var(--ef-accent) !important;
+}
+
+/* ============ 11. 进度条/滑条：方形，填充=强调色 ============ */
+[role='progressbar'], [role='slider'] {
+  border-radius: 0 !important;
+}
+[role='progressbar'] > * {
+  border-radius: 0 !important;
+  background: var(--ef-accent) !important;
+}
+/* ---- 分段进度条（0.4.3）----
+   skill motion.md：「加载中，知道进度 → 分段进度条按格跳（24 格）」。
+   progress.tsx 的 Indicator 用 translateX(-(100-p)%) 表达进度，
+   原生 transition-all 是平滑滑动；这里改成 steps 让它**按格跳**。
+   格线用轨道上的 repeating-linear-gradient 画（24 格 = 每格 100/24%），
+   不改 DOM、不引入 JS。轨道底色压深一档，保证黄格与轨道 ≥3:1。 */
+[data-dashboard-progress='true'] {
+  border-radius: 0 !important;
+  background: color-mix(in srgb, var(--ef-ink) 14%, transparent) !important;
+  /* 24 格分隔线：用纸色切出 1px 缝，形成「格」的观感 */
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / 24 - 1px),
+    var(--ef-paper) calc(100% / 24 - 1px) calc(100% / 24)
+  ) !important;
+}
+[data-dashboard-progress-indicator='true'] {
+  border-radius: 0 !important;
+  background: var(--ef-accent) !important;
+  /* 按格跳：240ms 内分 24 档硬切，而非平滑滑动 */
+  transition: transform 240ms steps(24, end) !important;
+}
+/* 格线要压在黄格**之上**才看得见分格，故用轨道的 ::after 覆盖一层。
+   pointer-events:none 保证不影响任何交互。 */
+[data-dashboard-progress='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(100% / 24 - 1px),
+    var(--ef-paper) calc(100% / 24 - 1px) calc(100% / 24)
+  );
+}
+/* 不知进度（value=null → Indicator 无 transform，整条满宽）：
+   一段黄格从左往右走。用 :not([style*='translateX']) 区分两种状态。 */
+[data-dashboard-progress-indicator='true']:not([style*='translateX']) {
+  width: 25% !important;
+}
+[data-dashboard-slider-track='true'], [data-dashboard-slider-range='true'], [data-dashboard-slider-thumb='true'] {
+  border-radius: 0 !important;
+}
+[data-dashboard-slider-range='true'] { background: var(--ef-accent) !important; }
+[data-dashboard-slider-thumb='true'] {
+  background: var(--ef-ink) !important;
+  border: 2px solid var(--ef-paper) !important;
+  box-shadow: none !important;
+}
+/* 加载指示 A：border 环转圈（setup/index.tsx:940 等少数几处）。
+   浅色下 primary=墨可读；描边用墨、缺口透明，方形化不适用旋转件。 */
+.animate-spin.border-primary {
+  border-color: var(--ef-ink) !important;
+  border-top-color: transparent !important;
+}
+html.dark .animate-spin.border-primary {
+  border-color: var(--ef-accent) !important;
+  border-top-color: transparent !important;
+}
+/* 加载指示 B：SVG 图标转圈（0.4.3 补齐）。
+   全站数十处是 <Loader2 className="animate-spin"/> / RefreshCw / RotateCcw，
+   **不带 border-primary**，所以上面那条一个也没命中它们。
+   它们走 text-primary / text-muted-foreground / currentColor，
+   其中显式 text-muted-foreground 的那些在浅色下偏弱。
+   统一给 svg.animate-spin 明确颜色，确保双主题都 ≥3:1（图形门槛）。 */
+svg.animate-spin {
+  color: var(--ef-ink) !important;
+}
+html.dark svg.animate-spin {
+  color: var(--ef-accent) !important;
+}
+/* 加载指示 C：重启遮罩的 h-16 w-16 大转圈（restart-overlay.tsx:88/94/100）。
+   skill motion.md 明确「正在处理…**不放转圈**」。64px 转圈是整屏最抢眼的元素，
+   换成一条横走的黄格：保留原 64×64 占位（不改布局），
+   把 SVG 本体当作 8px 高的轨道，用双层 background 画「轨 + 格」。
+   SVG 是替换元素、::after 不可靠，故两层都画在 background 上。
+   走动由 ef-indeterminate-bg 关键帧驱动 background-position（第一层黄格）：
+   属绘制属性、不触发重排；不用 scaleX 呼吸（那是被禁的装饰脉冲）。 */
+svg.animate-spin.h-16 {
+  background-image:
+    linear-gradient(var(--ef-accent), var(--ef-accent)),
+    linear-gradient(
+      color-mix(in srgb, var(--ef-ink) 14%, transparent),
+      color-mix(in srgb, var(--ef-ink) 14%, transparent)
+    ) !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-size: 25% 8px, 100% 8px !important;
+  background-position: 0 center, 0 center !important;
+  color: transparent !important;
+}
+html.dark svg.animate-spin.h-16 {
+  color: transparent !important;
+}
+
+/* ============ 12. 滚动条：墨色细条 ============ */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--ef-rule);
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ef-ink2); }
+
+/* ============ 13. 选中态文字：强调色荧光笔（只做背景填充） ============ */
+::selection {
+  background: var(--ef-accent);
+  color: #161616;
+}
+

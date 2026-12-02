@@ -1,0 +1,296 @@
+/* endfield-theme：终末地风格 WebUI 主题（自研实现）
+ * 设计语法：单一强调色只做填充 / 切角=可点击 / 宽体大写英文+粗体中文 /
+ * 1px 细线分区 / 无圆角无阴影无发光 / 短硬机械动效。
+ * 变量（--ef-*、--color-* 等）由 et_variants.build_preamble 注入在本块之前。
+ * dashboard 管线把 token 写在 html 行内样式上，故覆盖一律 !important。
+ */
+
+/* ============ 0. 基底 ============ */
+html {
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+body {
+  background: var(--ef-paper) !important;
+  color: var(--ef-ink) !important;
+  letter-spacing: 0;
+}
+/* 拉丁标签宽体大写；中文不加字距（font-stretch 只作用于可变字体拉丁轴） */
+[data-observation-section-title='true'],
+[data-observation-key-label='true'] {
+  font-stretch: 125%;
+}
+
+/* 全局圆角清零（token 已置 0，这里兜底压 Tailwind 工具类） */
+.rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl,
+.rounded-full, .rounded-t-lg, .rounded-t-\[28px\], .sm\:rounded-lg {
+  border-radius: 0 !important;
+}
+/* 全局阴影清零 */
+.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl {
+  box-shadow: none !important;
+}
+/* 毛玻璃关闭（modern 风格的 backdrop-filter） */
+[data-dashboard-shell] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ============ 1. 侧栏：深色命令栏（两套主题恒深色） ============ */
+[data-observation-sidebar='true'] {
+  background: var(--ef-command-bar) !important;
+  border-right: 1px solid #353535 !important;
+  box-shadow: none !important;
+  color: #EDEDED !important;
+  --obs-side-bg: var(--ef-command-bar);
+  --obs-side-border: 1px solid #353535;
+  --obs-side-shadow: none;
+  --obs-key-bg: transparent;
+  --obs-key-ink: #A3A3A3;
+  --obs-key-border: 1px solid transparent;
+  --obs-key-hover: #2E2E2E;
+  --obs-key-on-bg: var(--ef-accent);
+  --obs-key-on-ink: #161616;
+  --obs-key-on-border: 1px solid transparent;
+  --obs-key-shadow: none;
+  --obs-key-on-shadow: none;
+  --obs-radius: 0;
+  --obs-input-bg: #222222;
+  --obs-input-border: 1px solid #353535;
+  --obs-label-ink: #A3A3A3;
+  --obs-plate-bg: var(--ef-accent);
+  --obs-plate-ink: #161616;
+}
+/* 当前导航项：强调色整块填充 + 加粗（色盲可辨）。整行是直角：
+   切角只给「按下立刻有结果」的小控件，整块着色与字重已经表达了可点与当前。 */
+[data-observation-key='true'] {
+  border-radius: 0 !important;
+  transition: background-color 100ms var(--ef-mech), color 100ms var(--ef-mech);
+}
+[data-observation-key='true'][data-active='true'] {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  font-weight: 700 !important;
+}
+[data-observation-key='true'][data-active='true'] svg {
+  color: #161616 !important;
+}
+[data-observation-key='true']:not([data-active='true']):hover {
+  background: #2E2E2E !important;
+  color: #EDEDED !important;
+}
+[data-observation-icon-key='true'][data-active='true'] {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+/* 分区标题：// 眉标风格（宽体大写小字） */
+[data-observation-section-title='true'] {
+  color: #A3A3A3 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.14em !important;
+  font-size: 0.6875rem !important;
+}
+/* 侧栏里的输入框 / 按钮跟随深色命令栏 */
+[data-observation-sidebar='true'] input,
+[data-observation-sidebar='true'] textarea {
+  background: #222222 !important;
+  border-color: #353535 !important;
+  color: #EDEDED !important;
+}
+[data-observation-sidebar='true'] .dashboard-button--outline,
+[data-observation-sidebar='true'] .dashboard-button--ghost {
+  color: #EDEDED !important;
+  border-color: #353535 !important;
+}
+/* 侧栏里的 ghost / 轮廓按钮悬停：底色不能跟着主题走。
+   浅色主题下 `--ef-chip` 是浅灰 #E4E4E0，压在永远是深色的命令栏上，
+   就变成「浅灰方块 + 浅色图标」——真机里会话行右侧那个设置齿轮几乎看不见
+   （对比度 1.06:1）。命令栏底色恒定，悬停底色也恒定：#3A3A3A。 */
+[data-observation-sidebar='true'] .dashboard-button--ghost:hover {
+  background: #3A3A3A !important;
+  color: #EDEDED !important;
+}
+/* 品牌标记：三格竖条。原来是品红/黄/薄荷 + 2px 纸色外框，在深色命令栏上
+   读起来像一张印刷套准色标（用户：「不好看」）。收敛成三格墨白竖条，
+   强调色只留给右边的 MAIBOT 名牌，全站不再有第二种色相。 */
+[data-observation-logo-mark='true'] {
+  border: 0 !important;
+  display: inline-flex !important;
+  gap: 2px !important;
+  align-items: stretch !important;
+}
+[data-observation-logo-mark='true'] > span { flex: 1 1 0 !important; background: #EDEDED !important; }
+[data-observation-brand-vent='true'] { display: none !important; }
+/* 侧栏分隔线 */
+[data-observation-rule='true'] {
+  background: #353535 !important;
+  border-color: #353535 !important;
+}
+
+/* ============ 2. 页栏与主区 ============ */
+[data-observation-page-bar='true'] {
+  border-bottom: 1px solid var(--ef-rule) !important;
+  background: var(--ef-paper) !important;
+}
+[data-observation-shell='true'] {
+  background: var(--ef-paper) !important;
+  color: var(--ef-ink) !important;
+}
+/* 等高线底纹：右上/左下两角各一片，不闭合，墨色 18%（--ef-contour）。
+   铺在主区背景层（z-index:0），内容在其上；卡片/面板不透明会自然盖住，
+   只在页面留白处露出——背景质感只此一处，不做全页平铺。 */
+[data-observation-shell='true'] {
+  position: relative;
+}
+[data-observation-shell='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ef-contour);
+  -webkit-mask:
+    url('/fonts/endfield/contour-a.svg') right -9rem top -7rem / 52rem auto no-repeat,
+    url('/fonts/endfield/contour-b.svg') left -6rem bottom -14rem / 40rem auto no-repeat;
+  mask:
+    url('/fonts/endfield/contour-a.svg') right -9rem top -7rem / 52rem auto no-repeat,
+    url('/fonts/endfield/contour-b.svg') left -6rem bottom -14rem / 40rem auto no-repeat;
+}
+@media (max-width: 719px) {
+  [data-observation-shell='true']::before {
+    -webkit-mask: url('/fonts/endfield/contour-a.svg') right -12rem top -4rem / 34rem auto no-repeat;
+    mask: url('/fonts/endfield/contour-a.svg') right -12rem top -4rem / 34rem auto no-repeat;
+  }
+}
+/* 底纹变体（ground）：html[data-ef-ground] 由注入器写在 <html> 上。
+   grid=极淡网格只在右上角晕开；hatch=斜线纹两角渐隐；plain=无底纹。 */
+html[data-ef-ground='grid'] [data-observation-shell='true']::before {
+  background:
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) 0 0 / 3rem 3rem,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 0 0 / 3rem 3rem;
+  -webkit-mask: radial-gradient(ellipse at 85% 10%, #000, transparent 70%);
+  mask: radial-gradient(ellipse at 85% 10%, #000, transparent 70%);
+}
+html[data-ef-ground='hatch'] [data-observation-shell='true']::before {
+  background: var(--ef-hatch);
+  opacity: 0.4;
+  -webkit-mask: linear-gradient(200deg, #000, transparent 35%), linear-gradient(20deg, #000, transparent 25%);
+  mask: linear-gradient(200deg, #000, transparent 35%), linear-gradient(20deg, #000, transparent 25%);
+}
+html[data-ef-ground='plain'] [data-observation-shell='true']::before {
+  display: none;
+}
+
+/* ============ 2a. 全站页标题：真实内容本身成为主视觉 ============ */
+/* 只作用于主工作区，不碰登录、初始化、独立文档或 iframe 内部。
+   页标题没有可靠的英文字段时不编造翻译：仅加 // 结构前缀，英文眉标仍由
+   board-module-code / board-rule-code 等宿主真实字段提供。 */
+[data-dashboard-main='true'] h1:not(.sr-only) {
+  color: var(--ef-ink) !important;
+  font-weight: 800 !important;
+  line-height: 1.25;
+  letter-spacing: 0 !important;
+}
+[data-dashboard-main='true'] h1:not(.sr-only):not([data-mobile-large-title='true']):not([class*='150px']) {
+  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.875rem) !important;
+}
+[data-dashboard-main='true'] h1:not(.sr-only):not([class*='150px'])::before {
+  content: '//';
+  display: inline-block;
+  margin-right: 0.45em;
+  color: var(--ef-ink2) !important;
+  font-family: var(--board-code-font) !important;
+  font-size: 0.45em;
+  font-stretch: 125%;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  vertical-align: 0.28em;
+}
+/* 页面开始处的标题装饰条：3px 墨条。
+   0.5.6 之前这里是品红/强调色/薄荷三段（skill 的三色条），但全站只有它一处
+   彩色，48px 里三个 16px 的饱和色块缩在那，真机上读起来像印刷套准标记
+   （用户：「不好看」）。数据、图表、徽章早就归成墨阶了，这里跟着走墨。
+   色带还在，只表达「这里开始」，不占强调色预算。 */
+[data-dashboard-main='true'] h1:not(.sr-only):not([class*='150px'])::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  height: 3px;
+  margin: 0.5rem 0 0.75rem;
+  background: var(--ef-ink);
+}
+[data-dashboard-main='true'] h1:not(.sr-only) + p {
+  max-width: 64ch;
+  color: var(--ef-ink2) !important;
+  line-height: 1.6;
+}
+[data-dashboard-main='true'] h2:not(.sr-only),
+[data-dashboard-main='true'] h3:not(.sr-only) {
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-dashboard-main='true'] h2:not(.sr-only) { line-height: 1.35; }
+[data-dashboard-main='true'] h3:not(.sr-only) { line-height: 1.45; }
+/* 真实日期、时间和数值字段统一用宽体等宽数字；正文不改成等宽字体。 */
+[data-dashboard-main='true'] time,
+[data-dashboard-main='true'] [data-numeric='true'],
+[data-dashboard-main='true'] [data-stats-ticker-range='true'] {
+  font-family: var(--board-number-font) !important;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============ 2b. 键盘焦点兜底：所有可聚焦控件 ============ */
+/* 宿主 index.css:7-17 有一层 @layer dashboard-focus，把 :focus / :focus-visible 的
+   outline 与 --tw-ring-shadow 全部 !important 关掉。本主题 CSS 不带 @layer，
+   无层声明优先级高于任何 @layer，所以这里的 !important 能压过去。
+
+   但只补 `.dashboard-button` 是不够的：宿主有 205 处裸 <button>（登录页、
+   文件附件、聊天身份、桌宠头像等）**一个都没带 dashboard-button 类**，
+   加上 switch / checkbox / radio / tab / 链接，键盘 Tab 过去全无焦点提示。
+   接管了「关焦点框」这件事就必须补齐，否则等于把无障碍做坏了。
+
+   这条兜底放在所有专用焦点规则**之前**：后面 .dashboard-button(+2px)、
+   [data-observation-period]>button(-2px)、input/textarea(-1px) 各自的
+   outline-offset 会按层叠顺序覆盖这里的默认值，专用观感不变。 */
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[role='switch']:focus-visible,
+[role='checkbox']:focus-visible,
+[role='radio']:focus-visible,
+[role='tab']:focus-visible,
+[role='menuitem']:focus-visible,
+[role='option']:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible {
+  outline: 2px solid var(--ef-ink) !important;
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+html.dark button:focus-visible,
+html.dark a:focus-visible,
+html.dark select:focus-visible,
+html.dark summary:focus-visible,
+html.dark input:focus-visible,
+html.dark textarea:focus-visible,
+html.dark [role='switch']:focus-visible,
+html.dark [role='checkbox']:focus-visible,
+html.dark [role='radio']:focus-visible,
+html.dark [role='tab']:focus-visible,
+html.dark [role='menuitem']:focus-visible,
+html.dark [role='option']:focus-visible,
+html.dark [tabindex]:not([tabindex='-1']):focus-visible {
+  outline-color: var(--ef-accent) !important;
+}
+/* 命令栏恒深色：里面的控件焦点环用强调色，不跟全局浅色 token 走墨（会看不见） */
+[data-observation-sidebar='true'] button:focus-visible,
+[data-observation-sidebar='true'] a:focus-visible,
+[data-observation-sidebar='true'] input:focus-visible,
+[data-observation-sidebar='true'] [tabindex]:not([tabindex='-1']):focus-visible {
+  outline-color: var(--ef-accent) !important;
+}
+

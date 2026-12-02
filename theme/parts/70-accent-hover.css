@@ -1,0 +1,131 @@
+/* ============ 20. 强调色块上的字与图标：一律取「浅色墨」 ============ */
+/* 黄底上的字只能是 #161616，与配色无关。0.5.6 早期这里写的是 var(--ef-ink)，
+   而 --ef-ink 跟着配色走（深色 #EDEDED）——于是深色下当前导航项的立方体图标、
+   选中会话行右侧的齿轮、行标题全变成白压在黄底上（真机三张截图：
+   「深色模式看不清选中的图标」）。
+   0.5.6 起改用 --ef-on-accent（两套配色都 #161616）。
+   范围是所有「我们自己刷成强调色」的容器；宿主给 <strong>、齿轮按钮、svg
+   各写了 text-foreground / text-background，所以要逐个压。 */
+:is(
+  [data-observation-key='true'][data-active='true'],
+  [data-conversation-item='true'][data-selected='true'],
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [data-mobile-tab='true'][data-active='true']
+) {
+  color: var(--ef-on-accent) !important;
+}
+/* 后代逐个压：宿主给标题 <strong>、齿轮按钮、图标各写了 text-foreground /
+   text-background。头像除外（它压着自己的深/浅底），主按钮除外（自带墨底反白）。 */
+:is(
+  [data-observation-key='true'][data-active='true'],
+  [data-conversation-item='true'][data-selected='true'],
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [data-mobile-tab='true'][data-active='true']
+) *:not([data-conversation-avatar='true'] *):not([data-conversation-avatar='true']):not(
+  .dashboard-button--default *
+):not(.dashboard-button--default) {
+  color: var(--ef-on-accent) !important;
+}
+/* 状态灯是「填充」，不是文字：黄灯压在黄块上等于没有灯——真机里选中项右侧
+   「学习 / 使用」那两个 8px 灯彻底消失，只剩左边一道白缝。黄块上的灯改墨：
+   亮的取墨，灭的取墨 40%（灰灯在黄底上仍然看得出来是灭的）。 */
+:is(
+  [data-observation-key='true'][data-active='true'],
+  [data-conversation-item='true'][data-selected='true'],
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [data-mobile-tab='true'][data-active='true']
+) [data-status-light='true'] {
+  background: var(--ef-on-accent) !important;
+  border-color: var(--ef-on-accent) !important;
+  box-shadow: none !important;
+}
+:is(
+  [data-observation-key='true'][data-active='true'],
+  [data-conversation-item='true'][data-selected='true'],
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [data-mobile-tab='true'][data-active='true']
+) [data-status-light='true'][data-status='off'] {
+  background: color-mix(in srgb, var(--ef-on-accent) 40%, transparent) !important;
+}
+
+/* ============ 21. 分段页签的图标 · 计量条的外框 ============ */
+/* 页签「当前段」在现代风格下是墨底反白：文字取 --ef-paper，图标却由宿主写成
+   hsl(var(--primary))——浅色下 primary=墨，于是黑底上的黑图标直接消失
+   （真机：分工/模型库 两个页签里当前那个只剩文字）。深色下反过来：底是
+   #EDEDED、图标也是 #EDEDED，同样看不见。
+   图标跟文字取同一个颜色，两套配色、任何主色下都自洽。 */
+[data-dashboard-folder-tabs] [data-state='active'] [data-dashboard-folder-tab-icon],
+[data-dashboard-folder-tabs] [data-state='active'] [data-dashboard-folder-tab-icon] svg,
+[data-dashboard-tabs-trigger][data-state='active'] svg {
+  color: inherit !important;
+}
+
+/* 分段计量条（插件页"加载成功 8 / 加载失败 1"那条）：整条给一圈 1px 墨框。
+   失败段是强调色，它的右端正好压在白色面板上——1.1:1，等于没有边界
+   （真机："黄色和白色之间的边界不清晰"）。框住整条之后，黄段的右端由上边框
+   收口；段与段之间的分界本来就有 15:1，不用额外处理。 */
+html:not(.dark) [data-dashboard-segmented-meter='true'] {
+  position: relative;
+}
+/* 框必须画在伪元素上：inset box-shadow 画在「自身背景之上、内容之下」，
+   而这条计量条的 4 个段是 100% 宽高的子元素，会把框整个盖住（试过，框看不见）。
+   绝对定位的 ::after 才会压在子元素之上。 */
+html:not(.dark) [data-dashboard-segmented-meter='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--ef-ink);
+}
+
+/* ============ 22. 悬停不要抢戏：品牌标记、分区下拉、黄底上的图标 ============ */
+/* 品牌标记悬停：宿主拿 --color-ring 画 2px 环，而深色下 trace=强调色，
+   于是 logo 外面套一圈黄框——像贴纸，不像标识（真机："鼠标放上去不好看"）。
+   logo 本身有 title 和右侧名牌，不需要环。 */
+[data-observation-logo]:hover [data-observation-logo-mark],
+[data-observation-logo]:focus-visible [data-observation-logo-mark] {
+  box-shadow: none !important;
+  outline: none !important;
+}
+/* 配置分区下拉：整行悬停换强调色（用户 12-02 明确要"悬停整行变黄"）。
+   行是 w-full 的 outline 按钮，所以黄块覆盖整行 142×36，连左侧钉固图标一起 ——
+   不再只黄一块文字区。字与图标一律取 `--ef-on-accent`（恒 #161616），
+   不能用 `--ef-ink`：深色下那是 #EDEDED，白字压黄底（0.5.6 第四轮的事故）。
+   ⚠ 属性名是 `data-config-section-menu-row`，不是 `data-config-section-menu`。
+   0.5.6 第一版这里写错了一个词，规则整条没命中，真机看到的就是"装了吗、
+   怎么没变化"——黄条照旧跟着鼠标走。改选择器前先在真机
+   `document.querySelectorAll('[data-config-section-menu-row]')` 里核一遍。 */
+[data-config-section-menu-row][data-dashboard-button]:hover,
+[data-config-section-menu-row][data-dashboard-button]:focus-visible,
+[data-config-section-menu-row][data-dashboard-button]:has([data-highlighted]) {
+  background: var(--ef-accent) !important;
+  box-shadow: none !important;
+  color: var(--ef-on-accent) !important;
+  border-color: transparent !important;
+}
+[data-config-section-menu-row][data-dashboard-button]:hover :is(span, svg, svg *),
+[data-config-section-menu-row][data-dashboard-button]:focus-visible :is(span, svg, svg *),
+[data-config-section-menu-row][data-dashboard-button]:has([data-highlighted]) :is(span, svg, svg *) {
+  color: var(--ef-on-accent) !important;
+}
+/* 真正「跟着鼠标走的浅灰方块」是宿主 modern 的滑动高亮层：
+   `div[data-modern-glide-highlight]`，绝对定位，行悬停时贴到那一行的**文字区**
+   （96×18，不是整行 142×36），底色 `hsl(var(--accent)/0.11)` 压 #222 = #383838。
+   它在 DOM 里是行的兄弟节点，不在行里，所以"改行的背景"永远碰不到它
+   ——真机两轮"为什么会有这个""没看出来变化"，最后都指向这一层。
+   现在整行已经变黄，这层灰块再滑过来就是在黄底上盖一块脏灰，必须继续关掉。 */
+[role='menu']:has([data-config-section-menu-row]) > [data-modern-glide-highlight] {
+  display: none !important;
+}
+/* 按钮悬停变黄底时，图标要一起取墨。宿主给这些图标写死了 text-background /
+   text-primary-foreground，只改按钮自己的 color 压不住子元素——真机就是
+   「黄方块里一个白图标，图案看不清」。
+   只写 secondary / outline：它们的悬停底色是**瞬间**换的；
+   --default 的黄是一层 280ms 擦入的伪元素，图标若立刻转墨，前 100ms 会
+   压在同为墨色的按钮底上「消失」一下，所以它交给 color 继承去翻色。 */
+.dashboard-button--secondary:hover :is(svg, svg *, span, strong, small),
+.dashboard-button--outline:hover :is(svg, svg *, span, strong, small),
+.dashboard-button--secondary:focus-visible :is(svg, svg *, span, strong, small),
+.dashboard-button--outline:focus-visible :is(svg, svg *, span, strong, small) {
+  color: var(--ef-on-accent) !important;
+}

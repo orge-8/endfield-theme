@@ -2,7 +2,8 @@
 
 六个外观开关：accent / paper / density / cut / ground / motion，
 全部是 Literal 枚举，WebUI 配置页按枚举渲染下拉框。
-0.5.0 起默认变体为 yellow/neutral/compact/standard/contours/full；
+0.5.0 起默认变体为 yellow/neutral/compact/standard/contours/full，取值统一
+来自 et_variants.DEFAULTS（与 resolve 的非法值回退共用一处）；
 已有 config.toml 中显式保存的 accent 值仍优先，不会被默认值覆盖。
 
 WebUI 中文化约定（对照 SDK config.py 与 dashboard plugin-config.tsx 源码核实）：
@@ -17,7 +18,12 @@ from typing import Literal
 
 from maibot_sdk import Field, PluginConfigBase
 
-SUPPORTED_CONFIG_VERSION = "0.5.5"  # 与 _manifest.json 的 version 保持同步
+try:
+    from .et_variants import DEFAULTS
+except ImportError:  # 平铺加载兜底（真机 Runner 是包式加载）
+    from et_variants import DEFAULTS
+
+SUPPORTED_CONFIG_VERSION = "0.5.6"  # 与 _manifest.json 的 version 保持同步
 
 
 class PluginSectionConfig(PluginConfigBase):
@@ -75,7 +81,7 @@ class AppearanceConfig(PluginConfigBase):
     }
 
     accent: Literal["yellow", "lime", "ice", "amber"] = Field(
-        default="yellow",
+        default=DEFAULTS["accent"],
         description=(
             "强调色：yellow(标准黄 #FFFA00) / lime(青柠 #B8FF3D) / "
             "ice(冰蓝 #7DE6FF) / amber(琥珀 #FFB31F)。"
@@ -105,7 +111,7 @@ class AppearanceConfig(PluginConfigBase):
         },
     )
     paper: Literal["neutral", "warm", "cool"] = Field(
-        default="neutral",
+        default=DEFAULTS["paper"],
         description=(
             "纸色：neutral(中性灰白) / warm(暖米色) / cool(冷青灰)。"
             "只影响背景、面板、细线与浅灰填充，文字墨色不变"
@@ -132,7 +138,7 @@ class AppearanceConfig(PluginConfigBase):
         },
     )
     density: Literal["compact", "standard", "roomy"] = Field(
-        default="compact",
+        default=DEFAULTS["density"],
         description=(
             "密度：compact(紧凑 0.9375) / standard(标准 1) / roomy(宽松 1.0625)。"
             "同时缩放字号与间距，点击区域不小于 44px"
@@ -161,25 +167,25 @@ class AppearanceConfig(PluginConfigBase):
 
 
     cut: Literal["tight", "standard", "wide"] = Field(
-        default="standard",
+        default=DEFAULTS["cut"],
         description=(
             "切角幅度：tight(收紧 ×0.6) / standard(标准 ×1) / wide(放宽 ×1.6)。"
-            "所有切角一起缩放，切角=可点击的含义不变"
+            "只缩放带切角的小控件（按钮、卡片图标键），整行与整卡始终是直角"
         ),
         json_schema_extra={
             "label": "切角幅度",
-            "hint": "所有切角一起缩放，切角=可点击的含义不变",
+            "hint": "只影响卡片标题条上的图标键；按钮与整行整卡一律直角",
             "i18n": {
                 "zh-CN": {
                     "label": "切角幅度",
-                    "hint": "所有切角一起缩放，切角=可点击的含义不变",
+                    "hint": "只影响卡片标题条上的图标键；按钮与整行整卡一律直角",
                     "choice:tight": "收紧（×0.6）",
                     "choice:standard": "标准（×1）",
                     "choice:wide": "放宽（×1.6）",
                 },
                 "en-US": {
                     "label": "Corner cut",
-                    "hint": "Scales every cut corner together; cut = pressable stays",
+                    "hint": "Only the card icon-key corner scales; buttons, rows and cards stay square",
                     "choice:tight": "Tight (×0.6)",
                     "choice:standard": "Standard (×1)",
                     "choice:wide": "Wide (×1.6)",
@@ -188,7 +194,7 @@ class AppearanceConfig(PluginConfigBase):
         },
     )
     ground: Literal["contours", "grid", "hatch", "plain"] = Field(
-        default="contours",
+        default=DEFAULTS["ground"],
         description=(
             "底纹：contours(等高线) / grid(网格) / hatch(斜线纹) / plain(无)。"
             "只铺在主区留白处，极淡，随明暗自动适配"
@@ -217,7 +223,7 @@ class AppearanceConfig(PluginConfigBase):
         },
     )
     motion: Literal["full", "calm"] = Field(
-        default="full",
+        default=DEFAULTS["motion"],
         description=(
             "动效：full(全开) / calm(平静：去掉打开页面/浮层的入场，"
             "保留回应操作与退出)。系统「减少动态效果」开启时两者都全静止"

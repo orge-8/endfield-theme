@@ -1,0 +1,221 @@
+/* ============ 4c2. 插件市场：整卡可点，直角 + 悬停描边 ============ */
+/* 只命中 PluginCard（data-plugin-market-card + onClick），不误伤只读 Card。
+   整卡是直角：切角只给「按下立刻有结果」的小控件；可点由悬停/聚焦时边框转墨
+   （深色转强调色）与卡内操作按钮表达，触屏靠卡内按钮的使用直觉。
+   底部不再为切角留白，间距回到宿主原值。 */
+[data-plugin-market-card='true'] {
+  /* 顶部留出徽章高度：徽章收回卡片内后不能压住标题 */
+  padding-top: 2.25rem !important;
+  position: relative;
+  transition: border-color 100ms var(--ef-mech);
+}
+/* 榜单/已安装徽章：宿主让它们跨在卡片上边框（top-0 + -translate-y-1/2），
+   收进卡片内当角标，不跨界、也不压标题。
+   注意 Tailwind v4 的 -translate-y-1/2 走独立 `translate` 属性，
+   只写 transform:none 压不住，两个都要清。 */
+[data-plugin-market-card='true'] [data-plugin-growth-badge],
+[data-plugin-market-card='true'] [data-plugin-installed-badge='true'] {
+  top: 0 !important;
+  transform: none !important;
+  translate: none !important;
+}
+/* 「已安装」徽章的位移在它的父容器上（absolute left-4 top-0 -translate-y-1/2），
+   不在 span 自己身上——只清 span 的 translate 没用，父级仍会把它顶出卡片。 */
+[data-plugin-market-card='true'] div:has(> [data-plugin-installed-badge='true']) {
+  top: 0 !important;
+  transform: none !important;
+  translate: none !important;
+}
+[data-plugin-market-card='true']:hover,
+[data-plugin-market-card='true']:focus-within {
+  border-color: var(--ef-ink) !important;
+}
+html.dark [data-plugin-market-card='true']:hover,
+html.dark [data-plugin-market-card='true']:focus-within {
+  border-color: var(--ef-accent) !important;
+}
+[data-plugin-market-card='true'] [data-dashboard-card-title='true'] {
+  font-weight: 800 !important;
+  letter-spacing: 0 !important;
+}
+[data-plugin-stat-value],
+[data-plugin-like-button='true'] > span {
+  font-family: var(--board-number-font) !important;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============ 4d. 首页底部输入条 ============ */
+/* 原生 0.875rem 圆角 + 双层投影，这里直角细线 */
+[data-observation-composer='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--ef-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--ef-rule) !important;
+  transition: border-color 200ms var(--ef-mech) !important;
+}
+[data-observation-composer-input='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--ef-paper) !important;
+  border: 1px solid var(--ef-rule) !important;
+}
+[data-observation-composer-input='true']:focus-within {
+  outline: 2px solid var(--ef-ink) !important;
+  outline-offset: -1px;
+}
+html.dark [data-observation-composer-input='true']:focus-within {
+  outline-color: var(--ef-accent) !important;
+}
+/* 模式灯：方形。答疑档原生用绿色 hsl(152 55% 40%)，违反单一强调色，
+   改成「聊天=墨、答疑=强调色」，靠颜色 + 旁边的文字区分。 */
+[data-observation-mode-lamp='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--ef-ink) !important;
+  transition: background-color 200ms var(--ef-mech) !important;
+}
+[data-observation-composer='true'][data-mode='ask'] [data-observation-mode-lamp='true'] {
+  background: var(--ef-accent) !important;
+}
+/* 发送组：去掉 inset 白色高光，尾段用细线分隔 */
+[data-observation-mode-tail='true'] {
+  box-shadow: none !important;
+  border-left: 1px solid var(--ef-rule) !important;
+}
+[data-observation-mode-tail='true'] svg {
+  transition: transform 280ms var(--ef-mech) !important;
+}
+/* 答疑档发送键：原生深绿 hsl(152 55% 36%) + 白字，改强调色填充 + 墨字 */
+[data-observation-composer='true'][data-mode='ask'] [data-observation-send-group='true'] > .dashboard-button {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+[data-observation-send-group='true'] > .dashboard-button {
+  transition: background-color 200ms var(--ef-mech), color 200ms var(--ef-mech) !important;
+}
+/* 模式叠层切换：240ms mech，不做软弹 */
+[data-observation-mode-stack='true'] > [data-layer] {
+  transition: opacity 200ms var(--ef-mech), transform 280ms var(--ef-mech) !important;
+}
+
+/* ============ 4e. 桌宠卡片 ============ */
+[data-desktop-pet-bubble='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--ef-chip) !important;
+  border: 1px solid var(--ef-rule) !important;
+}
+/* 思考中：原生等宽字 + 字距，改 45° 斜线纹表处理中 */
+[data-desktop-pet-bubble='true'][data-thinking='true'] {
+  color: var(--ef-ink2) !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--ef-ink) 22%, transparent) 5px 6.5px
+  ) !important;
+}
+[data-desktop-pet-footer='true'] {
+  border-top: 1px solid var(--ef-rule) !important;
+}
+/* 待办角标：方形强调色块 + 墨字（原生 999px） */
+[data-desktop-pet-todo-badge='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  font-family: var(--board-number-font);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ============ 4f. 侧栏会话列表 ============ */
+/* 侧栏恒深色命令栏，但原生 conversation.css 给条目设 color:var(--surface-ink)，
+   而本主题 preamble 把 --surface-ink 压成 --ef-ink（浅色=墨）→ 浅色模式墨字墨底，
+   会话名称整片消失（深色 --surface-ink=浅字所以正常）。
+   这里强制条目浅字，与命令栏背景配套；选中态仍走强调色底+墨字。 */
+[data-conversation-item='true'] {
+  border-radius: 0 !important;
+  border-bottom: 1px solid #353535 !important;
+  color: #EDEDED !important;
+}
+[data-conversation-item='true'][data-selected='true'] {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+/* 名称（strong）继承条目浅字；预览/状态用命令栏灰，不随 --muted-foreground 翻车 */
+[data-conversation-item='true'] [data-conversation-item-heading='true'] strong {
+  color: inherit !important;
+}
+[data-conversation-item='true']:not([data-selected='true']) [data-conversation-item-preview='true'] {
+  color: #A3A3A3 !important;
+  opacity: 1 !important;
+}
+[data-conversation-item='true']:not([data-selected='true']) [data-conversation-item-status='true'] {
+  color: #A3A3A3 !important;
+}
+/* 选中态：预览/状态转墨色半透明，保证强调色底上可读 */
+[data-conversation-item='true'][data-selected='true'] [data-conversation-item-preview='true'],
+[data-conversation-item='true'][data-selected='true'] [data-conversation-item-status='true'] {
+  color: rgba(22, 22, 22, 0.72) !important;
+  opacity: 1 !important;
+}
+/* 悬停：命令栏深灰底（原生 --list-hover-bg 浅色是浅灰，会翻车） */
+[data-conversation-item='true']:not([data-selected='true']):hover {
+  background: #2E2E2E !important;
+}
+[data-conversation-avatar='true'],
+[data-conversation-avatar='true'] > span {
+  border-radius: 0 !important;
+}
+/* 头像底色：原生六种彩色 tone，统一浅灰 + 墨字（单一强调色） */
+[data-conversation-avatar='true'][data-bot='false'] > span {
+  background: var(--ef-chip) !important;
+  color: var(--ef-ink) !important;
+}
+[data-conversation-avatar='true'][data-bot='true'] > span {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+/* 图标轨里选中/悬停头像的绿色描边（#22c55e）改强调色 */
+[data-observation-sidebar='true'][data-collapsed='true'] [data-conversation-item='true'][data-selected='true'] [data-conversation-avatar='true'],
+[data-observation-sidebar='true'][data-collapsed='true'] [data-conversation-item='true']:hover [data-conversation-avatar='true'],
+[data-observation-chat-stack='true'][data-active='true'] [data-observation-stack-avatar='true'] > [data-conversation-avatar='true'],
+[data-observation-chat-stack='true']:hover [data-observation-stack-avatar='true'] > [data-conversation-avatar='true'] {
+  border-color: var(--ef-accent) !important;
+  box-shadow: inset 0 0 0 1px var(--ef-accent) !important;
+}
+/* 折叠态条目选中/悬停：原生 color:var(--surface-ink)（浅色=墨）在命令栏上不可读，
+   强制浅字；背景保持透明（图标轨只靠头像描边标识选中） */
+[data-observation-sidebar='true'][data-collapsed='true'] [data-conversation-item='true'][data-selected='true'],
+[data-observation-sidebar='true'][data-collapsed='true'] [data-conversation-item='true']:hover {
+  background: transparent !important;
+  color: #EDEDED !important;
+}
+/* 堆叠头像分隔边：原生 hsl(var(--background))（浅色=白）在命令栏上突兀，改命令栏底色 */
+[data-observation-stack-avatar='true'] > [data-conversation-avatar='true'] {
+  border-color: var(--ef-command-bar) !important;
+}
+[data-observation-chat-count='true'] {
+  border-radius: 0 !important;
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+[data-observation-count='true'] {
+  border-radius: 0 !important;
+  background: var(--ef-chip) !important;
+  color: var(--ef-ink) !important;
+}
+/* 侧栏设置键容器：原生白卡 0.75rem 圆角，命令栏里改深色细线 */
+[data-observation-sidebar='true']:not([data-collapsed='true']) [data-observation-settings='true'] {
+  border-radius: 0 !important;
+  background: #1C1C1C !important;
+  border: 1px solid #353535 !important;
+}
+[data-observation-conversations-head='true'] input {
+  background: #222222 !important;
+  border-color: #353535 !important;
+  color: #EDEDED !important;
+}
+

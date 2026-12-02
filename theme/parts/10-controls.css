@@ -1,0 +1,177 @@
+/* ============ 3. 按钮：切角=可点击，黄色擦入 ============ */
+.dashboard-button {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 700;
+  /* 按钮改回直角（0.5.6 真机："总觉得右下角缺了一块"）。
+     原因是填充按钮一旦有 1px 边框，clip-path 会把斜边那道边框一起裁掉：
+     直边有黑线、斜边没有，看上去不是"设计上的切角"，而是"框被啃掉一块"。
+     给斜边补线也试过——画在切边上被裁掉，往内缩就变成一根浮着的黑杠。
+     切角语法只留给卡片标题条上的小图标键（--ef-cut-action），按钮用
+     填充色 + 悬停黄穿表达可点。 */
+  clip-path: none;
+  transition: color 100ms var(--ef-mech);
+}
+/* 主按钮：静止墨底，悬停强调色从左擦入（伪元素 scaleX，机械曲线）。
+   底色用 background-color 长写而不是 background 简写：简写在 Chrome 里
+   与宿主的 .bg-primary（background-color:hsl(var(--primary))）叠加时会被吃掉
+   —— 真机表现为「主按钮静止就是黄底」，黄穿压在黄底上等于没有反馈。 */
+.dashboard-button--default {
+  background-color: var(--ef-ink) !important;
+  /* 建立独立层叠上下文，让 ::before 的 z-index:-1 只压在本按钮背景之上 */
+  isolation: isolate;
+  /* 只有主按钮需要定位（黄穿层 ::before 是绝对定位）。
+     **不能写在 .dashboard-button 上**：宿主大量用 `absolute right-1 top-1/2`
+     把图标按钮钉在输入框里（如「聊天流 ID」的清空 ✕），同特异性的
+     `position: relative` 会把它们变回文档流——真机上就是 ✕ 掉到输入框下沿、
+     还顺带把搜索图标顶下去（62px 高的包裹层按 50% 定位）。 */
+  position: relative;
+  background-image: none !important;
+  color: var(--ef-paper) !important;
+  overflow: hidden;
+}
+.dashboard-button--default::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ef-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 280ms var(--ef-mech);
+  /* 必须 z-index:-1 + 按钮 isolation:isolate，黄层才落在「按钮背景之上、文字之下」。
+     原来写 z-index:0，定位元素会盖住按钮里的裸文本节点——真机表现就是
+     「鼠标放上去整块变黄、字不见了」（文字是裸文本节点，不是 <span>，
+     `.dashboard-button--default > *` 那条子元素规则管不到它）。 */
+  z-index: -1;
+}
+.dashboard-button--default:hover::before,
+.dashboard-button--default:focus-visible::before {
+  transform: scaleX(1);
+}
+.dashboard-button--default:hover,
+.dashboard-button--default:focus-visible {
+  color: #161616 !important;
+}
+/* 只有「纯触屏」（无悬停 + 粗指针）才用静止黄底。
+   条件是 and (pointer: coarse)：触屏笔记本的触控屏报 hover:none 但主指针是 fine，
+   若只判 hover:none，笔记本上主按钮会变成黄底、黄穿消失（真机已复现）。 */
+@media (hover: none) and (pointer: coarse) {
+  .dashboard-button--default {
+    background-color: var(--ef-accent) !important;
+    color: #161616 !important;
+  }
+  .dashboard-button--default::before { display: none; }
+}
+/* 次级/轮廓按钮：浅灰填充，悬停换强调色 */
+.dashboard-button--secondary,
+.dashboard-button--outline {
+  background: var(--ef-chip) !important;
+  color: var(--ef-ink) !important;
+  border: 1px solid var(--ef-rule) !important;
+}
+.dashboard-button--secondary:hover,
+.dashboard-button--outline:hover {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  border-color: var(--ef-accent) !important;
+}
+.dashboard-button--ghost {
+  background: transparent !important;
+  color: var(--ef-ink) !important;
+}
+/* 配置页「钉固标签」下拉：整行由外层 outline 按钮承担悬停底色，
+   内层 menuitem 不再叠自己的 focus 深底——否则黄底上套一层黑块、文字反白。 */
+[data-config-section-menu-row='true'] [role='menuitem'],
+[data-config-section-menu-row='true'] [role='menuitem'][data-highlighted],
+[data-config-section-menu-row='true'] [role='menuitem']:focus-visible {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  outline: none !important;
+}
+.dashboard-button--ghost:hover {
+  background: var(--ef-chip) !important;
+}
+/* 红色只给删除 */
+.dashboard-button--destructive {
+  background: var(--ef-danger) !important;
+  color: #FFFFFF !important;
+}
+/* 键盘焦点可见：2px 墨线（深色主题用强调色） */
+.dashboard-button:focus-visible,
+[data-observation-key='true']:focus-visible {
+  outline: 2px solid var(--ef-ink) !important;
+  outline-offset: 2px;
+}
+html.dark .dashboard-button:focus-visible,
+html.dark [data-observation-key='true']:focus-visible {
+  outline-color: var(--ef-accent) !important;
+}
+
+/* ============ 3b. 强调色填充件 ============ */
+/* primary token 在浅色=墨（保证 text-primary 文字可读），
+   所以「选中/当前=强调色填充」的部件在这里显式用 --ef-accent。
+   这些部件上的文字统一墨色 #161616（强调色均为亮色，墨字对比度达标）。 */
+/* 但**不要命中按钮**：宿主的主按钮同样带 bg-primary + text-primary-foreground，
+   命中后主按钮静止就成了黄底，黄穿叠在黄底上 = 悬停没有反馈（真机已复现）。
+   按钮的底色与黄穿由第 3 节的 .dashboard-button--default 负责。 */
+.bg-primary.text-primary-foreground:not(.dashboard-button) {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+}
+/* 分段比例条（插件加载状态、Bot 总览）的配色统一在第 19 节：
+   同一条规则只能有一处，否则两处各自 !important 抢同一个元素，
+   深色下就出现「成功黄、失败也黄」。 */
+/* 统计页告警色 --stats-alert 原生=destructive 红，改墨色（告警不用红） */
+[data-dashboard-shell='true'] {
+  --stats-alert: var(--ef-ink);
+}
+
+/* ============ 4. 卡片/面板：直角细线，无阴影 ============ */
+.bg-card,
+[data-dashboard-card='true'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ef-rule) !important;
+  background: var(--ef-panel) !important;
+}
+/* 页面外壳与只读数据屏：直角 1px 细线，无颗粒纹理。
+   宿主 surfaces.css 的 PageFrame 原是 2px 边，这里一并收紧；只读面板绝不切角。 */
+[data-dashboard-page-frame='true'],
+[data-dashboard-data-panel='true'] {
+  border: 1px solid var(--ef-rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+/* 可选列表统一为记录行：细线分隔、当前项强调色填充、可点行悬停落左色条。
+   整行是直角——切角只给「按下立刻有结果」的小控件，行级可点靠左色条与着色表达。
+   右侧留白保留 Prompt 目录为滚动条预留的空间。 */
+[data-dashboard-list-item='true'] {
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--ef-rule) !important;
+  color: var(--ef-ink) !important;
+  transition: background-color 100ms var(--ef-mech), color 100ms var(--ef-mech), transform 200ms var(--ef-snap);
+}
+[data-dashboard-list-item='true']:not(:disabled):not([aria-disabled='true']) {
+  padding-right: calc(0.75rem + var(--dashboard-scrollbar-size, 0px));
+}
+[data-dashboard-list-item='true']:not(:disabled):not([data-selected='true']):hover {
+  background: var(--ef-chip) !important;
+  box-shadow: inset 2px 0 0 var(--ef-accent) !important;
+}
+[data-dashboard-list-item='true'][data-selected='true'] {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  font-weight: 700;
+  /* 整行不描边（会变成带框卡片，违背细线分区）；给一条左墨条，
+     既补充"当前行"的形状标记，也在打印/强制色（背景被丢掉）时仍然读得出。
+     墨条压在黄底上，用 on-accent 而不是 --ef-ink：深色下 --ef-ink 是 #EDEDED，
+     3px 白条夹在黄底最左边，读起来像「左边缺了一块」（真机截图里的白缝）。 */
+  box-shadow: inset 3px 0 0 var(--ef-on-accent) !important;
+}
+[data-dashboard-list-item='true']:focus-visible {
+  outline-offset: -2px;
+}
+

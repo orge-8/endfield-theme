@@ -1,0 +1,220 @@
+/* ============ 16. 移动端 ============ */
+@media (max-width: 1023px) {
+  /* 底部标签栏当前项：整格强调色 + 加粗；整格直角（与侧栏当前项同一处理） */
+  [data-mobile-tabbar='true'] [aria-current='page'],
+  [data-mobile-tab='true'][data-active='true'],
+  nav[aria-label] a[aria-current='page'] {
+    background: var(--ef-accent) !important;
+    color: #161616 !important;
+    font-weight: 700 !important;
+  }
+  /* 触控区域不小于 44px */
+  .dashboard-button { min-height: 44px; }
+  /* 移动端玻璃件（m-glass / m-glass-mobile）：去模糊、去多层 inset 高光、
+     去按压缩放弹跳，改实底细线（语法：无玻璃、无发光） */
+  .m-glass, .m-glass-mobile {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--ef-panel) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border: 1px solid var(--ef-rule) !important;
+    border-radius: 0 !important;
+  }
+  :is(button, a).m-glass:active {
+    transform: none !important;
+  }
+  /* 底部标签栏本体与指示条：直角化 */
+  [data-mobile-tabbar='true'],
+  [data-mobile-tabbar-tabs='true'],
+  [data-mobile-tab-indicator='true'],
+  [data-mobile-tab='true'] {
+    border-radius: 0 !important;
+  }
+}
+
+/* 窄屏（手机）：英文代号眉标让位给中文标题，主读数回到宿主字号。
+   这里只做「别把字撑宽」，不改宿主在 390px 下的两列布局——
+   原版同样把「活动」排两行、把磁盘数值省略，属宿主既有表现。 */
+@media (max-width: 640px) {
+  [data-board-module-code='true'],
+  [data-board-rule-code='true'] {
+    display: none !important;
+  }
+  [data-home-news-label='true']::before {
+    content: '' !important;
+  }
+  [data-observation-hero] {
+    font-stretch: 100% !important;
+  }
+  [data-observation-usage-big='true'] > [data-board-number='true'],
+  [data-stats-kpi='true'] > [data-board-number='true'] {
+    font-size: 1.5rem !important;
+    font-stretch: 100%;
+  }
+  [data-observation-disk-row='true'],
+  [data-observation-news-row='true'] {
+    font-stretch: 100%;
+  }
+}
+
+/* ============ 17. JS 反馈层配套（endfield-fx.js） ============ */
+
+/* 完成黄穿：保存成功后黄色从左穿过按钮一次（600ms mech）。
+   复用主按钮 ::before（悬停擦入层），is-done 期间改为平移穿过：
+   -101% → 0（45%~60% 停留）→ +101%。文字临时反色保证可读。
+   触屏主按钮 ::before 被 display:none（第 3 节），这里恢复。 */
+@keyframes ef-done {
+  0% { transform: translateX(-101%); }
+  45%, 60% { transform: translateX(0); }
+  100% { transform: translateX(101%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-button--default.ef-is-done {
+    color: #161616 !important;
+  }
+  .dashboard-button--default.ef-is-done::before {
+    display: block;
+    transform: translateX(-101%);
+    transition: none;
+    animation: ef-done 600ms var(--ef-mech) both;
+  }
+  /* 删行擦出（非 React 场景兜底；React 常态走 JS FLIP 补位） */
+  .ef-out-wipe {
+    animation: ef-wipe-out 200ms var(--ef-mech) both !important;
+  }
+}
+
+/* 深浅切换揭幕：fx.js 用 WAAPI 在 ::view-transition-new(root) 上画圆。
+   这里压掉默认交叉淡化（旧层静止、新层不做默认动画），
+   并禁止 view-transition 期间的页面级快门（本主题不做导航快门）。
+   ef-theming 由 fx.js 在过渡期间挂到 html 上。 */
+html.ef-theming::view-transition-old(root),
+html.ef-theming::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.ef-theming::view-transition-old(root) {
+  opacity: 1;
+}
+/* 官方侧边栏过渡不经 ef-theming（被 fx.js 接管后统一挂标记），
+   但为防万一：任何 view-transition 期间旧层都不淡出。 */
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* 加载指示灯的静止档：减少动效或 motion=calm 时停表，三点保持全亮。
+   放在文件末尾，与其他 calm/reduce 规则同处，避免打断既有的分段断言。 */
+@media (prefers-reduced-motion: reduce) {
+  [role='status']:has(> .animate-bounce) > .animate-bounce {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+html[data-ef-motion='calm'] [role='status']:has(> .animate-bounce) > .animate-bounce {
+  animation: none !important;
+  opacity: 1;
+}
+
+/* ============ 18. 状态色清零 · 残留圆角 · 宿主的缩放入场（2026-11-30 真机审计） ============ */
+/* (a) 宿主的所有彩色状态一律回「浅填充 + 墨字」，红色只留给删除控件。
+     覆盖宿主实际在用的 16 个色系（bundle 里 grep 出来的，不是照抄调色板）：
+     red / orange / amber / yellow / lime / green / emerald / teal / cyan /
+     sky / blue / indigo / violet / purple / fuchsia / rose。
+     连 color 一起写，不是顺手：宿主存在 bg-amber-100 + 近黑字 的组合，
+     只换底色会让它在深色下变成「黑字压 #2E2E2E」——审计实测 1.54:1。 */
+[class*='bg-red-']:not(.dashboard-button--destructive),
+[class*='bg-orange-'], [class*='bg-amber-'], [class*='bg-yellow-'],
+[class*='bg-lime-'], [class*='bg-green-'], [class*='bg-emerald-'],
+[class*='bg-teal-'], [class*='bg-cyan-'], [class*='bg-sky-'],
+[class*='bg-blue-'], [class*='bg-indigo-'], [class*='bg-violet-'],
+[class*='bg-purple-'], [class*='bg-fuchsia-'], [class*='bg-rose-'] {
+  background-color: var(--ef-chip) !important;
+  color: var(--ef-ink) !important;
+}
+/* 进度/占比条里的绿块是「已占用」填充语义：换成强调色，而不是浅灰。
+   排除分段计量条：那条有自己的一套语义分色（成功=墨、失败=强调色），
+   这条规则的特异性是 (0,3,0)，会把它的第一段抢成黄——深色下就变成
+   「成功黄、失败也黄」，两段分不出来。 */
+[class*='bg-emerald-500']:not([class*='badge']):not([class*='dot']):not([data-dashboard-segmented-meter='true'] *) {
+  background-color: var(--ef-accent) !important;
+}
+/* 红色：只有删除控件保留，其余回墨底/浅填充。 */
+[class*='bg-red-']:not(.dashboard-button--destructive) {
+  background-color: var(--ef-chip) !important;
+}
+[class*='text-red-']:not(.dashboard-button--destructive),
+[class*='text-orange-'], [class*='text-amber-'], [class*='text-yellow-'],
+[class*='text-lime-'], [class*='text-green-'], [class*='text-emerald-'],
+[class*='text-teal-'], [class*='text-cyan-'], [class*='text-sky-'],
+[class*='text-blue-'], [class*='text-indigo-'], [class*='text-violet-'],
+[class*='text-purple-'], [class*='text-fuchsia-'], [class*='text-rose-'],
+[class*='text-black'] {
+  color: var(--ef-ink) !important;
+}
+/* 彩色描边环（级别标签的 ring-sky-500/20）：环也是颜色，一并清零。 */
+[class*='ring-red-'], [class*='ring-orange-'], [class*='ring-amber-'], [class*='ring-yellow-'],
+[class*='ring-lime-'], [class*='ring-green-'], [class*='ring-emerald-'], [class*='ring-teal-'],
+[class*='ring-cyan-'], [class*='ring-sky-'], [class*='ring-blue-'], [class*='ring-indigo-'],
+[class*='ring-violet-'], [class*='ring-purple-'], [class*='ring-fuchsia-'], [class*='ring-rose-'] {
+  box-shadow: none !important;
+}
+/* 次要文字的透明度变体（text-muted-foreground/80）：80% 会把深色下的
+     6.3:1 拉到 4.43:1，压在小字号上刚好不达标。直接回到不透明的次要墨。 */
+[class*='text-muted-foreground/'] {
+  color: var(--ef-ink2) !important;
+}
+/* 日志页：宿主按「模块名 → 调色板」把颜色写成**内联 style**（蓝/青/橙），
+   级别标签用 sky/amber/red，上面的类选择器接管不了内联色，
+   只能按日志自己的 data 属性覆盖。级别靠文字（[INFO]/[ERRO]）与字重区分，
+   不再用红绿表达严重度。 */
+[data-log-module='true'] {
+  color: var(--ef-ink2) !important;
+}
+[data-log-message='true'],
+[data-log-message='true'] * {
+  color: var(--ef-ink) !important;
+}
+[data-log-timestamp='true'] {
+  color: var(--ef-ink2) !important;
+}
+[data-log-level='ERROR'] [data-log-message='true'],
+[data-log-level='CRITICAL'] [data-log-message='true'] {
+  font-weight: 600 !important;
+}
+
+/* (b) 残留圆角：分段控件（data-pill-nav）的按钮与滑块、统计算法的增量胶囊。 */
+[data-pill-nav] button,
+[data-pill-nav] span,
+[data-stats-delta] {
+  border-radius: 0 !important;
+}
+
+/* (d) 统计页的系列色与告警色：宿主在 [data-statistics-page] 上用更高特异性
+     把 --color-chart-2/3 换成了绿/青调色板，--stats-alert 换成了红
+     （我原来的 html:not(...) 那条抢不过它，真机仍是绿/蓝/橙/红四条）。
+     系列改用「强调色 + 墨阶」，与首页柱图同一套；告警色回墨，红色只留删除。 */
+[data-statistics-page='true'] {
+  --stats-series-0: var(--ef-accent) !important;
+  --stats-series-1: var(--ef-ink) !important;
+  --stats-series-2: color-mix(in srgb, var(--ef-ink) 70%, transparent) !important;
+  --stats-series-3: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
+  --stats-series-4: var(--ef-rule) !important;
+  --stats-series-5: color-mix(in srgb, var(--ef-accent) 55%, transparent) !important;
+  --stats-series-6: color-mix(in srgb, var(--ef-ink) 34%, transparent) !important;
+  --stats-series-7: color-mix(in srgb, var(--ef-ink) 20%, transparent) !important;
+  --stats-series-other: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
+  --stats-alert: var(--ef-ink) !important;
+}
+
+/* (c) 宿主的两个缩放入场：勾选框压缩回弹（scale .9）与选项指示器缩放弹出（scale .55）。
+     skill 明确「出现用 snap 展开，不弹跳、不缩放弹出」，这两个即使 full 档也不该跑。 */
+[data-dashboard-checkbox='true'],
+[data-dashboard-radio-indicator='true'],
+[data-dashboard-option-card='true'] [data-option-part='indicator'] svg {
+  animation: none !important;
+}
+
