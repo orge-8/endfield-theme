@@ -134,6 +134,17 @@ html.dark .text-green-500 {
   color: var(--ef-accent) !important;
 }
 
+/* 空状态：左侧 3px 墨竖条，**不铺斜线纹**。
+   skill verification.md：斜线纹只适用于足够大的空占位（骨架、画框影子、禁用底），
+   周期 6.5px 的纹铺在小块上覆盖率约 21.5%，合成后接近消失、观感是「脏」；
+   套件的 .ef-empty 也不铺纹，只要求「一句完整的话」。 */
+html:not(.dark) [data-observation-empty='true'],
+html:not(.dark) [data-observation-board-empty='true'],
+html:not(.dark) [data-observation-library-empty='true'] {
+  border-inline-start: 3px solid var(--ef-ink);
+  padding-inline-start: 0.75rem;
+}
+
 /* ============ 15. 动效：短、硬、机械 ============ */
 /* dashboard 原生用 tailwindcss-animate 的 zoom-in-95（缩放弹出，违反语法），
    这里整套替换：出现=通电（从上往下展开，mech），退出=反方向关上（mech）。
@@ -263,7 +274,7 @@ html.dark .text-green-500 {
   /* 表格行 hover：左边落下当前位置色条 + 整行右移 6px（记录行语法）。
      色条用首格 ::before 绝对定位实现，不依赖 box-shadow（tr 上渲染不可靠）。 */
   tbody tr {
-    transition: background-color 100ms var(--ef-mech), transform 200ms var(--ef-snap);
+    transition: background-color 100ms var(--ef-ease), transform 200ms var(--ef-snap);
   }
   tbody tr:hover {
     transform: translateX(6px);
@@ -308,10 +319,10 @@ html.dark .text-green-500 {
   }
   /* 开关滑块 / 分段墨块：280ms mech 移动 */
   [role='switch'] > span {
-    transition: transform 280ms var(--ef-mech), background-color 280ms var(--ef-mech) !important;
+    transition: transform 280ms var(--ef-mech), background-color 280ms var(--ef-ease) !important;
   }
   [role='tab'] {
-    transition: background-color 280ms var(--ef-mech), color 280ms var(--ef-mech) !important;
+    transition: background-color 280ms var(--ef-ease), color 280ms var(--ef-ease) !important;
   }
   /* 主按钮按下：擦入提速到 100ms（回应操作），抬起退回 280ms */
   .dashboard-button--default:active::before {
@@ -319,7 +330,7 @@ html.dark .text-green-500 {
   }
   /* 导航当前项切换：黄块 280ms mech 落位 */
   [data-observation-key='true'] {
-    transition: background-color 280ms var(--ef-mech), color 280ms var(--ef-mech);
+    transition: background-color 280ms var(--ef-ease), color 280ms var(--ef-ease);
   }
 }
 /* 动效变体（motion=calm）：去掉「打开页面/打开浮层」的入场，

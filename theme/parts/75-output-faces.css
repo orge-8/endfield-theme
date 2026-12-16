@@ -1,0 +1,309 @@
+/* ============ 23. 其他输出面：强制色与打印 ============ */
+/* skill outputs.md：颜色是唯一的区别时，换个输出面就没有区别了。
+   补法不是加颜色，是给一个非颜色的备份（描边、字重、形状、文字）。
+   两段都遵守同一套「三级阶梯」：普通 1px、当前位置 2px + 800、删除 3px。
+
+   写这段时必须记住两条：
+   1) 强制色会去掉 background（背景图、底色），但**不会去掉 color**——
+      「墨底浅字」的块会变成浅字落白底，整块消失，必须显式把字改成 CanvasText。
+   2) 打印默认不勾「背景图形」：background-color / background-image 一律不印，
+      color 照印。所以先按「颜色全丢」写，再把颜色当加分项。
+
+   选择器列表里**不能夹注释**，也不能用 `:is(a, b)`：让位门控按逗号拆选择器，
+   括号内的逗号与行内注释都会让整段漏门控（见 65-light-edges.css 第 19 节）。 */
+
+/* ---- 23a. 强制色：颜色被系统接管时的边界备份 ---- */
+@media (forced-colors: active) {
+  /* 1) 质感全部关掉：等高线、斜线纹、骨架底纹在强制色下只剩一片灰泥 */
+  [data-observation-shell='true']::before,
+  [data-board-module-label='true']::after,
+  [data-board-module='true'][data-dragging='true'],
+  [data-desktop-pet-bubble='true'][data-thinking='true'],
+  [data-dashboard-progress='true'],
+  [data-dashboard-progress='true']::after,
+  .animate-pulse.bg-primary\/10,
+  .animate-pulse.bg-muted,
+  .animate-pulse.bg-muted\/20 {
+    background-image: none !important;
+  }
+
+  /* 2) 靠填充成其为「一块」的件：底色被系统接管，补一条内描边（outline 不占布局） */
+  .dashboard-button--default,
+  .dashboard-button--destructive,
+  .bg-primary.text-primary-foreground:not(.dashboard-button),
+  [data-board-badge='true'],
+  [data-observation-key-badge='true'],
+  [data-desktop-pet-todo-badge='true'],
+  [data-plugin-growth-badge],
+  [data-plugin-installed-badge='true'],
+  [data-status-light='true'],
+  [data-dashboard-feature-status-light='true'],
+  [data-observation-mode-lamp='true'],
+  [role='tab'],
+  [data-dashboard-settings-tabs='true'],
+  [data-observation-period='true'],
+  [data-observation-period-thumb='true'],
+  [data-dashboard-segmented-meter='true'] > span,
+  [data-dashboard-progress='true'],
+  [data-dashboard-progress-indicator='true'],
+  [data-dashboard-slider-track='true'],
+  [data-dashboard-slider-range='true'],
+  [data-dashboard-slider-thumb='true'],
+  [role='progressbar'] > *,
+  [data-board-module-head='true']::before,
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [data-observation-key='true'][data-active='true'],
+  [data-observation-icon-key='true'][data-active='true'],
+  [data-dashboard-nav-item='true'][data-active='true'],
+  [data-mobile-tab='true'][data-active='true'] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  /* 3) 墨底浅字：字色会被保留而底消失 → 强制成 CanvasText，否则整块看不见 */
+  [data-observation-sidebar='true'],
+  [data-observation-sidebar='true'] *,
+  .dashboard-button--default,
+  .dashboard-button--destructive,
+  [role='tab'][data-state='active'],
+  [data-dashboard-settings-tabs='true'][data-state='active'],
+  [data-observation-period-thumb='true'],
+  [data-plugin-installed-badge='true'],
+  [data-status-light='true'][data-status='mixed'],
+  [data-status-light='true'][data-status='error'],
+  [data-observation-mode-lamp='true'],
+  [data-board-module-head='true']::before {
+    color: CanvasText !important;
+    background-color: Canvas !important;
+  }
+
+  /* 4) 当前位置 / 选中 / 开启：不再靠黄块，改系统高亮描边 + 字重 */
+  [data-observation-key='true'][data-active='true'],
+  [data-observation-icon-key='true'][data-active='true'],
+  [data-dashboard-nav-item='true'][data-active='true'],
+  [data-mobile-tab='true'][data-active='true'],
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [role='tab'][data-state='active'],
+  [data-dashboard-settings-tabs='true'][data-state='active'],
+  [role='switch'][data-state='checked'],
+  [data-dashboard-switch='true'][data-state='checked'],
+  [role='checkbox'][data-state='checked'],
+  [role='checkbox'][data-state='indeterminate'],
+  [role='radio'][data-state='checked'],
+  [data-dashboard-checkbox='true'][data-state='checked'],
+  [data-dashboard-radio-item='true'][data-state='checked'],
+  [data-option-part='indicator'][data-selected='true'] {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px;
+    font-weight: 800 !important;
+  }
+  /* 开关 / 勾选 / 单选的「开」靠填充区分，底色被接管后两态会一模一样 → 开态用系统高亮填充 */
+  [role='switch'][data-state='checked'],
+  [data-dashboard-switch='true'][data-state='checked'],
+  [role='checkbox'][data-state='checked'],
+  [role='checkbox'][data-state='indeterminate'],
+  [role='radio'][data-state='checked'],
+  [data-dashboard-checkbox='true'][data-state='checked'],
+  [data-dashboard-radio-item='true'][data-state='checked'],
+  [data-option-part='indicator'][data-selected='true'] {
+    background-color: Highlight !important;
+  }
+
+  /* 5) 删除：描边最重的一档（3px），不和「当前」混淆 */
+  .dashboard-button--destructive,
+  [data-observation-card-remove='true'] {
+    outline: 3px solid CanvasText !important;
+    outline-offset: -3px;
+  }
+
+  /* 6) 骨架屏：浅灰底被去掉只剩空白 → 虚线框 */
+  .animate-pulse.bg-primary\/10,
+  .animate-pulse.bg-muted,
+  .animate-pulse.bg-muted\/20 {
+    outline: 1px dashed CanvasText;
+    outline-offset: -1px;
+  }
+
+  /* 7) 柱图：SVG 的 fill 也会被接管，柱子会整个消失 → 补描边，柱高本身就是读数 */
+  .recharts-bar-rectangle path,
+  .recharts-rectangle:not(.recharts-tooltip-cursor) {
+    stroke: CanvasText !important;
+    stroke-width: 1px !important;
+  }
+}
+
+/* ---- 23b. 打印：按「背景会被丢掉」写，先换纸再补几何 ---- */
+@media print {
+  /* 0) 换纸：深色主题不能直接打（纸 #191919 + 墨 #EDEDED = 黑页）。
+     统一改变量而不是逐个部件写 background:none —— 漏掉的部件会自己跟着变白，
+     视觉上立刻看得出来，而不是悄悄留一块黄。 */
+  html,
+  html.dark {
+    --ef-paper: #fff !important;
+    --ef-panel: #fff !important;
+    --ef-ink: #000 !important;
+    --ef-ink2: #333 !important;
+    --ef-rule: #000 !important;
+    --ef-chip: #fff !important;
+    --ef-accent: #fff !important;
+    --ef-on-accent: #000 !important;
+    --ef-danger: #8A1C14 !important;
+    --ef-command-bar: #fff !important;
+    --color-background: 0 0% 100% !important;
+    --color-foreground: 0 0% 0% !important;
+    --color-card: 0 0% 100% !important;
+    --color-card-foreground: 0 0% 0% !important;
+    --color-popover: 0 0% 100% !important;
+    --color-popover-foreground: 0 0% 0% !important;
+    --color-primary: 0 0% 0% !important;
+    --color-primary-foreground: 0 0% 0% !important;
+    --color-secondary: 0 0% 100% !important;
+    --color-secondary-foreground: 0 0% 0% !important;
+    --color-muted: 0 0% 100% !important;
+    --color-muted-foreground: 0 0% 20% !important;
+    --color-accent: 0 0% 100% !important;
+    --color-accent-foreground: 0 0% 0% !important;
+    --color-border: 0 0% 0% !important;
+    --color-input: 0 0% 0% !important;
+    --color-ring: 0 0% 0% !important;
+    --color-destructive: 3 74% 31% !important;
+    --color-destructive-foreground: 3 74% 31% !important;
+  }
+
+  /* 1) 屏幕上的导航与浮层不上纸：纸上没有「当前在哪一页」这回事 */
+  [data-observation-sidebar='true'],
+  [data-dashboard-toast='true'],
+  .toast,
+  [role='status'][data-state],
+  [role='dialog'],
+  [role='alertdialog'],
+  [data-radix-popper-content-wrapper],
+  [data-observation-edit-tools='true'],
+  [data-observation-edit-button='true'],
+  [data-observation-composer='true'] {
+    display: none !important;
+  }
+
+  /* 2) 质感不打印：等高线整块去掉，斜线纹退成几何 */
+  [data-observation-shell='true']::before {
+    display: none !important;
+  }
+  [data-board-module-label='true']::after,
+  [data-dashboard-progress='true'],
+  [data-dashboard-progress='true']::after,
+  [data-board-module='true'][data-dragging='true'],
+  [data-desktop-pet-bubble='true'][data-thinking='true'],
+  .animate-pulse.bg-primary\/10,
+  .animate-pulse.bg-muted,
+  .animate-pulse.bg-muted\/20 {
+    background-image: none !important;
+  }
+
+  /* 3) 靠填充成块的件补一条内描边：颜色全丢时「这里有一块」仍然成立 */
+  .dashboard-button--default,
+  .dashboard-button--destructive,
+  .bg-primary.text-primary-foreground:not(.dashboard-button),
+  [data-board-badge='true'],
+  [data-observation-key-badge='true'],
+  [data-desktop-pet-todo-badge='true'],
+  [data-plugin-growth-badge],
+  [data-plugin-installed-badge='true'],
+  [data-status-light='true'],
+  [data-dashboard-feature-status-light='true'],
+  [data-observation-mode-lamp='true'],
+  [role='tab'],
+  [data-dashboard-settings-tabs='true'],
+  [data-observation-period='true'],
+  [data-observation-period-thumb='true'],
+  [data-dashboard-segmented-meter='true'] > span,
+  [data-dashboard-progress='true'],
+  [data-dashboard-progress-indicator='true'],
+  [data-dashboard-slider-track='true'],
+  [data-dashboard-slider-range='true'],
+  [data-dashboard-slider-thumb='true'],
+  [role='progressbar'] > *,
+  [data-board-module-head='true']::before,
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [data-observation-key='true'][data-active='true'],
+  [data-observation-icon-key='true'][data-active='true'],
+  [data-dashboard-nav-item='true'][data-active='true'],
+  [data-mobile-tab='true'][data-active='true'] {
+    outline: 1px solid #000;
+    outline-offset: -1px;
+  }
+
+  /* 4) 墨底白字成对翻转：底不印、字照印，不翻就是白底白字整块消失 */
+  .dashboard-button--default,
+  .dashboard-button--destructive,
+  [role='tab'][data-state='active'],
+  [data-dashboard-settings-tabs='true'][data-state='active'],
+  [data-observation-period-thumb='true'],
+  [data-plugin-installed-badge='true'],
+  [data-status-light='true'][data-status='mixed'],
+  [data-status-light='true'][data-status='error'],
+  [data-observation-mode-lamp='true'],
+  [data-board-module-head='true']::before {
+    background: none !important;
+    color: #000 !important;
+  }
+
+  /* 5) 当前位置：2px 描边 + 字重 800（纸上的三级阶梯，与强制色共用一套说法） */
+  [data-observation-key='true'][data-active='true'],
+  [data-observation-icon-key='true'][data-active='true'],
+  [data-dashboard-nav-item='true'][data-active='true'],
+  [data-mobile-tab='true'][data-active='true'],
+  [data-dashboard-list-item='true'][data-selected='true'],
+  [role='tab'][data-state='active'],
+  [data-dashboard-settings-tabs='true'][data-state='active'],
+  [role='switch'][data-state='checked'],
+  [data-dashboard-switch='true'][data-state='checked'],
+  [role='checkbox'][data-state='checked'],
+  [role='checkbox'][data-state='indeterminate'],
+  [role='radio'][data-state='checked'],
+  [data-dashboard-checkbox='true'][data-state='checked'],
+  [data-dashboard-radio-item='true'][data-state='checked'],
+  [data-option-part='indicator'][data-selected='true'] {
+    outline: 2px solid #000 !important;
+    outline-offset: -2px;
+    font-weight: 800 !important;
+  }
+
+  /* 6) 删除：3px 描边 + 深一档红字（彩色打印还是红，黑白打印是一块深色） */
+  .dashboard-button--destructive,
+  [data-observation-card-remove='true'] {
+    outline: 3px solid #000 !important;
+    outline-offset: -3px;
+    color: #8A1C14 !important;
+  }
+
+  /* 7) 靠填充的读数：先请求保留颜色，再给几何备份（颜色全丢也读得出） */
+  [data-dashboard-progress='true'],
+  [data-dashboard-progress-indicator='true'],
+  [data-dashboard-segmented-meter='true'] > span,
+  [data-dashboard-slider-range='true'],
+  .recharts-bar-rectangle path,
+  .recharts-rectangle:not(.recharts-tooltip-cursor) {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .recharts-bar-rectangle path,
+  .recharts-rectangle:not(.recharts-tooltip-cursor) {
+    stroke: #000 !important;
+    stroke-width: 1px !important;
+  }
+
+  /* 8) 断页：标题不落页底，记录行 / 看板不从中间断开 */
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  [data-board-module='true'],
+  tbody tr,
+  [data-dashboard-list-item='true'],
+  [data-stats-row='true'],
+  [data-observation-cache-row='true'],
+  [data-observation-model-row] {
+    break-inside: avoid;
+  }
+}

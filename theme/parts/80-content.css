@@ -1,0 +1,459 @@
+/* ============ 24. 正文（Markdown）皮肤 ============ */
+/* 宿主的 MarkdownRenderer（components/markdown-renderer.tsx:25）给容器挂
+   `prose prose-sm dark:prose-invert max-w-none`，但真机 dist 的全部 CSS 资产里
+   **搜不到任何一条 prose 规则**（typography 插件没进构建），容器类等于没写；
+   元素上只有宿主自己挂的工具类：code 带 rounded + bg-muted、pre 带 rounded-lg、
+   th/td 带 border、blockquote 带 italic + 4px 竖条、a 带 text-primary、
+   ul/ol 带 list-inside、p 带 leading-relaxed。
+   再叠上 Tailwind preflight（标题字号字重退回继承、列表符号清零、段距清零），
+   现在的 Markdown 是一堵没有层级的字墙。
+   这里按 skill content.md 把正文皮肤补齐：标题阶梯只靠字号 / 字重 / 线粗，
+   正文里黄色的总面积目标是 0（只留链接下划块与 mark）。
+   宿主工具类都在 @layer utilities 里，本文件的规则不在任何 layer → 不用 !important
+   就能压过去；`.prose` 自身的 font-size 与宿主的 prose-sm 同特异性，靠注入位置
+   （head 末尾、宿主样式表之后）取胜。
+   栏宽不写：宿主显式要了 max-w-none，宽度由宿主面板决定。
+   字体不写：主题的 preamble 已经把 --typography-font-family-base 换成 Saira + 中文黑体，
+   正文继承它即可（--board-code-font 与它是同一个栈，写了也是空转）。
+   ⚠ 门控按逗号拆选择器：**不能用 `:is(a, b)`**，一律拆成多条写。 */
+
+.prose {
+  font-size: calc(1.0625rem * var(--ef-scale));
+  line-height: 1.85;
+  color: var(--ef-ink);
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose p {
+  margin: 0 0 1.2em;
+  /* 宿主的 leading-relaxed 会压掉容器的 1.85，显式继承回来 */
+  line-height: inherit;
+}
+/* 标题：只靠字号、字重、线粗区分；正文里没有黄色装饰 */
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ef-ink);
+  text-wrap: balance;
+}
+/* Markdown 里的 h1 不是页标题：收掉主题给页标题的 // 前缀与 3px 起始条 */
+.prose h1::before,
+.prose h1::after {
+  content: none !important;
+}
+.prose h1 {
+  margin: 1.6em 0 0.6em;
+  font-size: 1.875rem;
+}
+.prose h2 {
+  position: relative;
+  margin: 2.4em 0 0.8em;
+  padding-top: 0.9em;
+  border-top: 2px solid var(--ef-ink);
+  font-size: 1.375rem;
+}
+/* 2px 线上压一个 7px 墨方块；带描边，打印时填色丢了还是方块 */
+.prose h2::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ef-ink);
+  background: var(--ef-ink);
+}
+.prose h3 {
+  margin: 1.8em 0 0.6em;
+  padding-left: 0.75em;
+  border-left: 3px solid var(--ef-ink);
+  font-size: 1.125rem;
+}
+.prose h4 {
+  margin: 1.4em 0 0.5em;
+  padding-left: 0.75em;
+  border-left: 2px solid var(--ef-ink);
+  font-size: 1.0625rem;
+}
+/* 更深一层是「更安静」，不是再加一根条 */
+.prose h5 {
+  margin: 1.2em 0 0.4em;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ef-ink2);
+}
+.prose h6 {
+  margin: 1.1em 0 0.4em;
+  font-size: 0.9375rem;
+  color: var(--ef-ink2);
+  letter-spacing: 0.02em;
+}
+.prose hr {
+  height: 0;
+  margin: 2.25em 0;
+  border: 0;
+  border-top: 1px solid var(--ef-rule);
+}
+
+/* 行内：链接是墨字压在黄下划块上（深色是黄细线），不是蓝色 */
+.prose a {
+  color: var(--ef-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ef-accent);
+  text-decoration-thickness: 0.4em;
+  text-underline-offset: -0.18em;
+  text-decoration-skip-ink: none;
+}
+html.dark .prose a {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.25em;
+}
+.prose strong {
+  font-weight: 700;
+  color: inherit;
+}
+.prose em {
+  font-style: italic;
+}
+/* 中文斜体是浏览器合成的倾斜，字会变形 → 退回次要墨色 */
+.prose em:lang(zh),
+.prose em:lang(ja),
+.prose em:lang(ko) {
+  font-style: normal;
+  color: var(--ef-ink2);
+}
+.prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--ef-rule);
+  border-radius: 0;
+  background: var(--ef-panel);
+  color: var(--ef-ink);
+}
+.prose kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82em;
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--ef-ink);
+  border-bottom-width: 2px;
+  border-radius: 0;
+  background: var(--ef-panel);
+}
+.prose del {
+  color: var(--ef-ink2);
+  text-decoration-thickness: 1px;
+}
+/* 荧光笔：一页最多一处（搜索命中是另一处） */
+.prose mark {
+  padding: 0 0.1em;
+  background: color-mix(in srgb, var(--ef-accent) 55%, transparent);
+  color: var(--ef-ink);
+}
+html.dark .prose mark {
+  background: color-mix(in srgb, var(--ef-accent) 22%, transparent);
+}
+.prose sup {
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+  vertical-align: super;
+}
+
+/* 列表：三级符号循环；符号字号单独收小（中文字体会把 ● 撑得比正文还大） */
+.prose ul,
+.prose ol {
+  margin: 0 0 1.2em;
+  padding-left: 1.5em;
+  /* 宿主挂的是 list-inside，符号会挤进正文里；改回悬挂缩进 */
+  list-style-position: outside;
+}
+.prose li + li {
+  margin-top: 0.35em;
+}
+.prose ul > li::marker {
+  content: '●  ';
+  font-size: 0.72em;
+  color: var(--ef-ink);
+}
+.prose ul ul > li::marker {
+  content: '○  ';
+  font-size: 0.86em;
+}
+.prose ul ul ul > li::marker {
+  content: '■  ';
+  font-size: 0.7em;
+}
+.prose ul ul ul ul > li::marker {
+  content: '●  ';
+  font-size: 0.72em;
+}
+.prose ol > li::marker {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ef-ink2);
+}
+.prose ul ul,
+.prose ul ol,
+.prose ol ul,
+.prose ol ol {
+  margin-bottom: 0;
+}
+/* 任务列表：方框，不用系统圆角勾选框；勾选 = 黄底 + 墨色对勾（对勾是图形，不依赖字体） */
+.prose li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.2em;
+}
+.prose li:has(> input[type='checkbox'])::marker {
+  content: none;
+}
+.prose input[type='checkbox'] {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.45em 0 0;
+  appearance: none;
+  border: 1px solid var(--ef-ink);
+  border-radius: 0;
+  background: var(--ef-panel);
+  vertical-align: -0.08em;
+}
+.prose input[type='checkbox']:checked {
+  background-color: var(--ef-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4 L4.9 9 L9.8 3.2' fill='none' stroke='%23161616' stroke-width='2'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* 引用：别人的话。左 3px 墨条 + 上下细线 + 次要墨色，不斜体 */
+.prose blockquote {
+  margin: 1.4em 0;
+  padding: 0.1em 0 0.1em 1.2em;
+  border-left: 3px solid var(--ef-ink);
+  border-block: 1px solid var(--ef-rule);
+  border-radius: 0;
+  font-style: normal;
+  color: var(--ef-ink2);
+}
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* 图：直角、无边框；图注用字段样式 */
+.prose figure {
+  margin: 1.8em 0;
+}
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+.prose figcaption {
+  margin-top: 0.7em;
+  color: var(--ef-ink2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 正文里的表是三线表：顶 2px、表头下 1px、底 1px，中间不加横线、不加竖线 */
+.prose table {
+  width: 100%;
+  margin: 1.6em 0;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ef-ink);
+  border-bottom: 1px solid var(--ef-ink);
+  border-left: 0;
+  border-right: 0;
+  font-size: 0.94em;
+  line-height: 1.55;
+}
+.prose th,
+.prose td {
+  padding: 0.6em 0.75em;
+  text-align: left;
+  vertical-align: top;
+  border: 0;
+  border-bottom: 1px solid var(--ef-rule);
+  background: transparent;
+}
+.prose thead th,
+.prose thead td {
+  border-bottom: 1px solid var(--ef-ink);
+}
+/* 表头用眉标样式：12px 上下、宽体拉丁、大写、字距 0.14em。
+   中文不吃 font-stretch，靠字距变宽；大写只对拉丁生效（skill i18n）。 */
+.prose th {
+  font-size: 0.75em;
+  font-weight: 600;
+  font-stretch: 125%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ef-ink2);
+}
+.prose tbody tr:last-child th,
+.prose tbody tr:last-child td {
+  border-bottom: 0;
+}
+.prose td.num,
+.prose th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.prose table caption {
+  caption-side: top;
+  padding-bottom: 0.5em;
+  color: var(--ef-ink2);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+/* 代码块：顶上一条 2px 墨线、底下一条细线，不是圆角卡片 */
+.prose pre {
+  position: relative;
+  margin: 1.4em 0;
+  padding: 1.4em 1em 0.9em;
+  border: 0;
+  border-top: 2px solid var(--ef-ink);
+  border-bottom: 1px solid var(--ef-rule);
+  border-radius: 0;
+  background: var(--ef-panel);
+  color: var(--ef-ink);
+  overflow-x: auto;
+  font-size: 0.86em;
+  line-height: 1.65;
+  tab-size: 2;
+}
+.prose pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+}
+/* 语言标签只来自真实属性（data-lang）；渲染器不给就省略，不猜、不写死 */
+.prose pre[data-lang]::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 0.5em;
+  right: 0.75em;
+  font-size: 0.78em;
+  font-weight: 600;
+  font-stretch: 125%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ef-ink2);
+}
+
+/* ---- 正文的其他输出面：颜色是唯一区别时，换个输出面就没有区别了 ---- */
+@media (forced-colors: active) {
+  /* mark 的黄底被系统接管 → 补描边，否则那句话和别的没区别 */
+  .prose mark {
+    outline: 1px solid CanvasText;
+    outline-offset: 1px;
+  }
+  /* 任务框的对勾是背景图，强制色下背景图被丢掉 → 已勾改用系统高亮描边 */
+  .prose input[type='checkbox']:checked {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
+@media print {
+  /* 黄下划块在纸上几乎看不见 → 墨色细下划线 */
+  .prose a {
+    text-decoration-color: #000 !important;
+    text-decoration-thickness: 1px !important;
+    text-underline-offset: 0.2em !important;
+  }
+  /* mark 的黄底不印 → 换成下划线 */
+  .prose mark {
+    background: none !important;
+    text-decoration: underline;
+  }
+  /* 对勾是背景图，不印 → 已勾的框加粗边 */
+  .prose input[type='checkbox']:checked {
+    border-width: 2px !important;
+  }
+  /* 代码块背景不印，靠上下两条线仍然分得出来；长行换行（缩进会丢，但比截断好） */
+  .prose pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .prose thead {
+    display: table-header-group;
+  }
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    break-after: avoid;
+  }
+  .prose pre,
+  .prose blockquote,
+  .prose figure,
+  .prose table {
+    break-inside: avoid;
+  }
+  .prose tr {
+    break-inside: avoid;
+  }
+}
+
+/* ============ 25. 字段行 · 键值行 · 表头 · 搜索框 · 处理中 ============ */
+/* 本节除 25b 外一律限定浅色：先在观察首页验，深色不同步改。 */
+
+/* 25a 字段行：版本块是**竖排**的两个按钮（observation.css:576 是 column），
+   每个按钮内部才是「标签 + 数值」的字段行，中间用竖线分隔（skill：字段用竖线，
+   不用中间点）。竖线挂在标签右侧：按钮自身 gap 是 0.5rem，两侧正好对称。 */
+html:not(.dark) [data-observation-versions='true'] button > span:first-child::after {
+  content: '│';
+  margin-left: 0.5rem;
+  color: var(--ef-ink2);
+}
+
+/* 25b 键值行（统计页 KPI 下的「标签 / 数值」）：宿主的 statistics.css 已经给了
+   标签 --board-dim（主题映射成 --ef-ink2）与数值 --board-number-font + tabular-nums，
+   这里只补宽体数字，让它和站内其它读数同一种字形。
+   不加竖线：这一行是 justify-content: space-between，线无论贴哪一侧都会像一根
+   浮在空白里的刻度。 */
+[data-stats-kv='true'] > span:last-child {
+  font-stretch: 112%;
+}
+
+/* 25c 后台数据表的表头：眉标样式 + 表头下一条墨线。
+   :not(.prose *) 必须留——它和 .prose th 同特异性且写在后面，不排除会把
+   正文三线表的表头下细线也染成墨线。 */
+html:not(.dark) [data-dashboard-main='true'] th:not(.prose *) {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-stretch: 125%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ef-ink2);
+  background: transparent;
+  border-bottom: 1px solid var(--ef-ink);
+}
+
+/* 25d 搜索框：聚焦时用下边 2px trace 线代替整圈 outline（skill .ef-search）。
+   inset box-shadow 不动布局；宿主的 // 前缀要一个带 border 的包裹层才能做，
+   裸 input 没有伪元素，本轮不做。 */
+html:not(.dark) [data-dashboard-main='true'] input[type='search']:focus-visible,
+html:not(.dark) [data-observation-conversations-head='true'] input[type='search']:focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 -2px 0 var(--ef-ink) !important;
+}
+
+/* 25e 处理中：宿主的 aria-busy 按钮全是 32px 图标键，skill rules.md 明令
+   「图标 busy 只停动画、不动背景」（斜线纹只给足够大的空占位），所以按钮不铺纹。
+   唯一的大面积 busy 面是主机页的卡片（article aria-busy），按「有内容的卡片 busy」
+   给左侧 3px 墨条；用 inset box-shadow，不动几何、也不碰宿主卡片的边框。
+   主题的页框规则把 box-shadow 收成 none !important，所以这里同样要 !important。 */
+html:not(.dark) article[aria-busy='true'] {
+  box-shadow: inset 3px 0 0 var(--ef-ink) !important;
+}

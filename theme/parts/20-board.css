@@ -60,6 +60,93 @@
   font-weight: 700 !important;
   letter-spacing: 0 !important;
 }
+/* ---- 4b 补充（浅色先行）：模块序号 / 标题后的斜线纹带 / 悬停黄底 ----
+   全部限定 html:not(.dark)：本轮深色不同步改，先在观察首页验。
+   序号来自 DOM 真实顺序（counter），不编数据；模块不可点 → 直角，不切角。 */
+
+/* 计数作用域：整块面板从 01 起，跨 BoardGrid 连续（浅色限定，与消费它的 ::before 一致） */
+html:not(.dark) [data-board='true'] {
+  counter-reset: ef-mod;
+}
+html:not(.dark) [data-board-module='true'] {
+  counter-increment: ef-mod;
+}
+
+/* 编号块：墨底白字，字段字号 13px / 宽度 112% / 等宽数字 */
+html:not(.dark) [data-board-module-head='true']::before {
+  content: 'No.' counter(ef-mod, decimal-leading-zero);
+  flex: 0 0 auto;
+  padding: 0.1rem 0.4rem;
+  background: var(--ef-ink);
+  color: var(--ef-panel);
+  font-family: var(--board-number-font);
+  font-stretch: 112%;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 100ms var(--ef-ease), color 100ms var(--ef-ease);
+}
+/* 编辑态（拖动 / 加卡片）隐藏序号：顺序随时会变，序号只会干扰排版 */
+html:not(.dark) [data-observation-home='true'][data-editing='true'] [data-board-module-head='true']::before,
+html:not(.dark) [data-board-module='true'][data-editing='true'] [data-board-module-head='true']::before {
+  content: none;
+}
+
+/* 标题后的斜线纹带：label 吃掉剩余宽度。
+   **不带左端墨块**：套件 .ef-bar-title 的墨块是配粗体大标题的，落在 13px 的模块标题后面
+   读起来像一颗多余的项目符号（真机截图）。只留纹理带。
+   浓度取 18% 而非套件的 22%：22% 压模块白板合成 1.61:1，超装饰面上限 1.60；18% 为 1.45:1。 */
+html:not(.dark) [data-board-module-label='true'] {
+  flex: 1 1 auto;
+}
+html:not(.dark) [data-board-module-label='true']::after {
+  content: '';
+  flex: 1 1 0;
+  min-width: 0;
+  height: 0.5rem;
+  align-self: center;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--ef-ink) 18%, transparent) 5px 6.5px
+  );
+}
+
+/* 悬停 / 聚焦：只有编号块变黄（「正在看这里」）。
+   整条标题条铺黄试过并被否掉：真机截图里是一整条黄底 + 黑边，读起来像横幅
+   （skill 明令不做黄底横幅），黄底上的斜线纹像划痕，编号块在黄底上像一块黑砖。
+   改成只给编号块上色，一排仍然只有一个黄（skill：不要同一排两个黄色的当前）。
+   浅色下黄块必须有边，用 inset 描边，不动布局。 */
+html:not(.dark) [data-board-module='true']:hover [data-board-module-head='true']::before,
+html:not(.dark) [data-board-module='true']:focus-within [data-board-module-head='true']::before {
+  background: var(--ef-accent);
+  color: var(--ef-on-accent);
+  box-shadow: inset 0 0 0 1px var(--ef-ink);
+}
+
+/* 强制色：填充块退成系统色，靠内描边保住边界（outline 不占布局） */
+@media (forced-colors: active) {
+  html:not(.dark) [data-board-module-head='true']::before {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+/* 打印：背景被丢掉，墨底白字会变白底白字 → 成对翻转；斜线纹不印 → 带子退成一条细线。 */
+@media print {
+  html:not(.dark) [data-board-module-head='true']::before {
+    background: none;
+    color: #000;
+    border: 1px solid #000;
+  }
+  html:not(.dark) [data-board-module-label='true']::after {
+    background: none;
+    height: 0;
+    border-top: 1px solid #000;
+  }
+}
+
 /* 刻线代号同样是宽体大写眉标 */
 [data-board-rule-code='true'] {
   color: var(--ef-ink2) !important;
@@ -145,6 +232,20 @@
 html.dark [data-observation-hero='running'] {
   color: var(--ef-accent) !important;
 }
+/* 「活动」垫黄（2026-12-16 用户授权，浅色先行）。
+   skill：大标题里可以垫一处黄，垫的是结论词 / 落点词；一页最多一处、每处不超过
+   6 个字、不超过标题两行；这块黄不计入 2–6% 预算，但按这两条单独封顶。
+   「活动」是运行状态结论，2 个字，全页只此一处。
+   浅色下黄压白纸只有 1.1:1，没有边形状会糊 → 补 1px 墨内描边（inset，不动布局）。
+   黄底上的字用 --ef-on-accent（恒 #161616），不能用 --ef-ink：
+   --ef-ink 在深色是 #EDEDED，拿它写「黄底取墨」就是白字压黄底（AGENTS.md 坑 #15）。
+   只写浅色：深色下 running 本来就是强调色文字，再垫黄底会变成黄字压黄底。 */
+html:not(.dark) [data-observation-hero='running'] {
+  background: var(--ef-accent);
+  color: var(--ef-on-accent) !important;
+  box-shadow: inset 0 0 0 1px var(--ef-ink);
+  padding: 0 0.2em;
+}
 [data-observation-hero='stopped'] {
   color: var(--ef-ink) !important;
 }
@@ -215,6 +316,52 @@ html.dark [data-observation-hero='running'] {
 [data-observation-model-dot] {
   border-radius: 0 !important;
 }
+/* 浅色下改成「强调色 + 墨阶」（2026-12-13 用户选的方向：灰阶数据 + 峰值一根黄）。
+   宿主原色四档全是灰黑：index 0 = --board-chart-1（浅色被主题压成墨）、
+   1 = 墨 45%、2 = chart-1 的 45%、3 = dim 40%——读不出「谁占比最大」。
+   现在：0（行按占比降序，第一行就是最大的那个）= 强调色，1/2/3 = 墨 72/46/26%。
+   黄压白纸只有 1.1:1 → index 0 的色点与分段补 1px 墨内描边（与图例色块同一处理）；
+   色点一律补描边：10px 方块靠填充表达边界，26% 这种浅阶压白纸形状会糊。 */
+html:not(.dark) [data-model-index='0'],
+html:not(.dark) [data-observation-model-dot='0'] {
+  background: var(--ef-accent) !important;
+  box-shadow: inset 0 0 0 1px var(--ef-ink) !important;
+}
+html:not(.dark) [data-model-index='1'],
+html:not(.dark) [data-observation-model-dot='1'] {
+  background: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
+}
+html:not(.dark) [data-model-index='2'],
+html:not(.dark) [data-observation-model-dot='2'] {
+  background: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
+}
+html:not(.dark) [data-model-index='3'],
+html:not(.dark) [data-observation-model-dot='3'] {
+  background: color-mix(in srgb, var(--ef-ink) 26%, transparent) !important;
+}
+html:not(.dark) [data-observation-model-dot] {
+  box-shadow: inset 0 0 0 1px var(--ef-ink) !important;
+}
+/* 模型占比行补编号：编号 / 色点 / 名称 / 读数（记录行语法）。
+   计数作用域挂在占比条上：counter-reset 对「后代 + 后续兄弟」生效，行是它的后续兄弟。
+   编号用字段样式（次要墨色、不做墨块）：四行都做墨块会压过读数。 */
+html:not(.dark) [data-observation-model-bar='true'] {
+  counter-reset: ef-model-row;
+}
+html:not(.dark) [data-observation-model-row] {
+  counter-increment: ef-model-row;
+}
+html:not(.dark) [data-observation-model-row]::before {
+  content: 'No.' counter(ef-model-row, decimal-leading-zero);
+  flex: 0 0 auto;
+  color: var(--ef-ink2);
+  font-family: var(--board-number-font);
+  font-stretch: 112%;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 /* 统计周期拨杆：方形凹槽 + 墨底反白当前档（分段选择例外，不用强调色）。
    原生 999px 胶囊 + 投影 + 300ms 软曲线，这里方形 + 280ms mech。 */
 [data-observation-period='true'] {
@@ -234,7 +381,7 @@ html.dark [data-observation-hero='running'] {
   font-stretch: 125%;
   font-weight: 700 !important;
   letter-spacing: 0.08em;
-  transition: color 280ms var(--ef-mech) !important;
+  transition: color 280ms var(--ef-ease) !important;
 }
 [data-observation-period='true'] > button[aria-checked='true'] {
   color: var(--ef-paper) !important;

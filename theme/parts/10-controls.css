@@ -10,7 +10,7 @@
      切角语法只留给卡片标题条上的小图标键（--ef-cut-action），按钮用
      填充色 + 悬停黄穿表达可点。 */
   clip-path: none;
-  transition: color 100ms var(--ef-mech);
+  transition: color 100ms var(--ef-ease);
 }
 /* 主按钮：静止墨底，悬停强调色从左擦入（伪元素 scaleX，机械曲线）。
    底色用 background-color 长写而不是 background 简写：简写在 Chrome 里
@@ -152,7 +152,7 @@ html.dark [data-observation-key='true']:focus-visible {
   border-radius: 0 !important;
   border-bottom: 1px solid var(--ef-rule) !important;
   color: var(--ef-ink) !important;
-  transition: background-color 100ms var(--ef-mech), color 100ms var(--ef-mech), transform 200ms var(--ef-snap);
+  transition: background-color 100ms var(--ef-ease), color 100ms var(--ef-ease), transform 200ms var(--ef-snap);
 }
 [data-dashboard-list-item='true']:not(:disabled):not([aria-disabled='true']) {
   padding-right: calc(0.75rem + var(--dashboard-scrollbar-size, 0px));

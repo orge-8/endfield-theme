@@ -60,10 +60,12 @@
   color: inherit !important;
 }
 
-/* 分段计量条（插件页"加载成功 8 / 加载失败 1"那条）：整条给一圈 1px 墨框。
+/* 分段计量条（插件页"加载成功 8 / 加载失败 1"那条）：整条给一圈 1px 外框。
    失败段是强调色，它的右端正好压在白色面板上——1.1:1，等于没有边界
-   （真机："黄色和白色之间的边界不清晰"）。框住整条之后，黄段的右端由上边框
-   收口；段与段之间的分界本来就有 15:1，不用额外处理。 */
+   （真机："黄色和白色之间的边界不清晰"）。所以需要一圈外框收口。
+   **框用细线色而不是墨**：这条的四段是墨 / 墨 45% / 墨 72% / 强调色，
+   墨框在三个墨阶段上完全看不见，只在黄段露出来，读起来就是「黄块被黑框框住」
+   （真机截图，用户："黑框不好看"）。细线色在四段上都是一条安静的边。 */
 html:not(.dark) [data-dashboard-segmented-meter='true'] {
   position: relative;
 }
@@ -75,7 +77,7 @@ html:not(.dark) [data-dashboard-segmented-meter='true']::after {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px var(--ef-ink);
+  box-shadow: inset 0 0 0 1px var(--ef-rule);
 }
 
 /* ============ 22. 悬停不要抢戏：品牌标记、分区下拉、黄底上的图标 ============ */

@@ -137,13 +137,27 @@ def test_error_toast_has_no_red():
 
 
 def test_host_status_colors_flattened():
-    """宿主的多色状态（绿/红/橙/蓝）统一回浅填充 + 墨字，红色只留删除。"""
+    """宿主的多色状态（绿/红/橙/蓝）统一回浅填充 + 墨字，红色只留删除。
+
+    2026-12-13 真机：「请求成功」徽标看不清——旧的「绿块 → 强调色」规则按类名子串
+    命中 `bg-emerald-500/10` 这类半透明底，把状态 chip 刷成黄底；文字又走
+    `text-emerald-*` 的 `color: var(--ef-ink)`，深色下就是浅墨压黄底（1.3:1）。
+    那条规则已删：chip 一律回浅填充 + 墨字，彩色边框回细线色。
+    反向验证：把 emerald 底重新刷成强调色，这条必须变红。
+    """
+    import re
     d = _decls()
     assert "[class*='bg-emerald-']" in d and "background-color: var(--ef-chip) !important" in d
-    assert "[class*='bg-emerald-500']" in d and "var(--ef-accent)" in d, "占比条绿块应改强调色"
+    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", d):
+        head, body = m.group(1), m.group(2)
+        if "bg-emerald" in head:
+            assert "var(--ef-accent)" not in body, f"emerald 底不得刷成强调色：{head.strip()[:80]}"
     assert "[class*='bg-red-']:not(.dashboard-button--destructive)" in d, "红色只给删除"
     assert "[class*='text-red-']:not(.dashboard-button--destructive)" in d
     assert "[class*='text-emerald-']" in d and "color: var(--ef-ink) !important" in d
+    # 状态 chip 的彩色边框（border-emerald-500/30 等）同样回细线色
+    assert "[class*='bg-emerald-'][class*='border-emerald-']" in d
+    assert "[class*='bg-destructive'][class*='border-destructive']" in d
 
 
 def test_no_edge_regressions_from_real_device():
@@ -168,12 +182,25 @@ def test_no_edge_regressions_from_real_device():
     assert "color: inherit !important" in icon.group(1)
     assert "[data-dashboard-folder-tab-icon] svg" in d, "图标 svg 也要跟文字同色"
 
-    # 2) 计量条整条有一圈墨框，且画在伪元素上（inset shadow 会被满宽子元素盖住）
+    # 2) 计量条整条有一圈外框，且画在伪元素上（inset shadow 会被满宽子元素盖住）。
+    #    框用细线色而不是墨：四段是墨 / 墨45% / 墨72% / 强调色，墨框只在黄段露出来，
+    #    读起来就是「黄块被黑框框住」（真机截图，用户："黑框不好看"）。
     meter = re.search(r"\[data-dashboard-segmented-meter='true'\]::after\s*\{([^}]*)\}", d)
     assert meter, "缺计量条外框"
-    assert "box-shadow: inset 0 0 0 1px var(--ef-ink)" in meter.group(1)
+    assert "box-shadow: inset 0 0 0 1px var(--ef-rule)" in meter.group(1), \
+        "计量条外框应为细线色；墨框会只在黄段露出来"
+    assert "var(--ef-ink)" not in meter.group(1), "外框不得用墨色"
     assert "position: absolute" in meter.group(1), "框必须绝对定位，否则被子元素盖住"
     assert "pointer-events: none" in meter.group(1)
+
+    # 2b) 图例色块的描边规则必须排除提示框行：recharts 把系列色写成行内 color，
+    #     于是「总请求数：292」那一行会被套上一圈黑框（真机截图）。
+    swatch = re.search(
+        r"html:not\(\.dark\) \[style\*='--stats-series-'\][^{]*\{([^}]*)\}", d
+    )
+    assert swatch, "缺图例色块描边规则"
+    assert "[class*='tooltip']" in swatch.group(0), "图例色块描边必须排除提示框行"
+    assert "[style*='width']" in swatch.group(0), "仍要排除带行内 width 的占比条分段"
 
     # 3) 计量条只有一处规则集：旧映射（emerald→accent、amber→斜线纹）必须已经删干净
     assert "[data-dashboard-segmented-meter='true'] > span.bg-emerald-500 {" not in d, \
@@ -250,19 +277,46 @@ def test_accent_fills_have_edge_in_light():
     for sel in ("[role='progressbar'] > *", "[data-dashboard-progress-indicator='true']",
                 "[data-dashboard-slider-range='true']"):
         assert sel in bars.group(0), f"墨填充规则漏了 {sel}"
-    # 状态点 / 统计系列 / 图表：浅色下一律取墨（数据与状态不占强调色）
-    ink_state = re.search(
-        r"html:not\(\.dark\)\s*:is\([\s\S]*?\[data-status-light='true'\]\[data-status='on'\][\s\S]*?\)\s*\{([^}]*)\}",
+    # 状态灯「运行中」恢复亮色（2026-12-16 用户授权）：40-inputs-overlay.css 的原设计
+    # 被本节的墨方块规则压死（两份 !important 抢同一元素，AGENTS.md 坑 #10）。
+    # 现在 on 取亮色 + 墨边；功能状态灯与实心绿点仍取墨。
+    # 反向验证：把 on 改回 `background: var(--ef-ink) !important`，本用例立刻红。
+    on_state = re.search(
+        r"html:not\(\.dark\) \[data-status-light='true'\]\[data-status='on'\][^{]*\{([^}]*)\}",
         d,
     )
-    assert ink_state and "background: var(--ef-ink) !important" in ink_state.group(1), \
-        "浅色状态点应取墨块"
-    assert "[class*='bg-emerald-500']" in ink_state.group(0)
+    assert on_state, "缺状态灯 on 的浅色规则"
+    assert "background: var(--ef-accent) !important" in on_state.group(1), \
+        "浅色状态灯 on 应取亮色"
+    assert "border-color: var(--ef-ink) !important" in on_state.group(1), \
+        "浅色亮色填充必须有边：黄压白纸 1.1:1；状态灯自带 border，染墨而不叠内描边"
+    # 实心绿（bg-emerald-500，不带 / 透明度）仍取墨；带透明度的（/10、/15、/5）
+    # 是 chip / 面板 / 图标圆底，回浅填充 + 墨字（2026-12-13 真机：徽标看不清）
+    assert "[class*='bg-emerald-500']:not([class*='bg-emerald-500/'])" in d, \
+        "状态点规则必须收窄到实心绿，否则 chip / 面板会被刷成墨底墨字"
+    ink_dot = re.search(
+        r"html:not\(\.dark\) \[class\*='bg-emerald-500'\]:not\(\[class\*='bg-emerald-500/'\]\)"
+        r"[^{]*\{([^}]*)\}",
+        d,
+    )
+    assert ink_dot and "background: var(--ef-ink) !important" in ink_dot.group(1), \
+        "实心绿点仍应取墨块"
+    # 统计页系列：强调色 + 墨阶（2026-12-13 用户选的方向）
     series = re.search(r"html:not\(\.dark\) \[data-statistics-page='true'\]\s*\{([^}]*)\}", d)
-    assert series and "--stats-series-0: var(--ef-ink) !important" in series.group(1), \
-        "浅色统计系列应取墨"
-    assert re.search(r"html:not\(\.dark\) \.recharts-rectangle[\s\S]{0,120}fill: var\(--ef-ink\)", d), \
-        "浅色图表柱应取墨"
+    assert series and "--stats-series-0: var(--ef-accent) !important" in series.group(1), \
+        "浅色统计系列 0 应取强调色，其余墨阶"
+    # 「浅色图表一律刷墨」的整条规则已删：统计页系列色要靠自己的 fill 属性生效
+    assert not re.search(
+        r"html:not\(\.dark\)\s*\.recharts-rectangle,\s*"
+        r"html:not\(\.dark\)\s*\.recharts-bar-rectangle path\s*\{", d), \
+        "一律刷墨的规则会让统计页多系列全变成同一种黑"
+    bars = re.search(
+        r"html:not\(\.dark\) \[data-observation-chart='true'\] "
+        r"\.recharts-bar-rectangles > \.recharts-bar-rectangle path\s*\{([^}]*)\}",
+        d,
+    )
+    assert bars and "color-mix(in srgb, var(--ef-ink) 46%, transparent)" in bars.group(1), \
+        "首页柱图默认是灰柱（墨 46%）"
     # 分段计量条必须按语义分段，不能整条刷一个色
     assert "[data-dashboard-segmented-meter='true'] > span.bg-red-500" in d, "计量条失败段应单独配色"
     # 深色命令栏（两套配色恒深）里的黄块不能被套黑线

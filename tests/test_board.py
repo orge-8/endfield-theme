@@ -185,7 +185,7 @@ def test_config_schema_six_dims(module):
     fields = schema["sections"]["appearance"]["fields"]
     expected = {
         "cut": ("切角幅度", {"tight": "收紧（×0.6）", "standard": "标准（×1）", "wide": "放宽（×1.6）"}),
-        "ground": ("底纹", {"contours": "等高线", "grid": "网格", "hatch": "斜线纹", "plain": "无"}),
+        "ground": ("背景纹理", {"contours": "曲线纹理", "grid": "网格", "hatch": "斜线底纹", "plain": "无"}),
         "motion": ("动效", {"full": "全开", "calm": "平静"}),
     }
     for name, (label, choices) in expected.items():
@@ -199,3 +199,37 @@ def test_config_schema_six_dims(module):
             assert field["i18n"]["en-US"][f"choice:{choice}"], f"{name}/{choice} 缺英文对照"
 
 
+
+
+def test_running_hero_pads_accent_in_light():
+    """「活动」运行状态大字在浅色下垫黄（2026-12-16 用户授权）。
+
+    skill：大标题里可以垫一处黄，垫的是结论词 / 落点词；一页最多一处、每处不超过
+    6 个字、不超过标题两行；这块黄不计入 2–6% 预算，但按这两条单独封顶。
+    「活动」是运行状态结论，2 个字，全页只此一处。
+
+    三条硬约束，缺一条就是「黄块糊掉」或「白字压黄底」：
+      1) 黄底上的字用 --ef-on-accent（恒 #161616），不能用 --ef-ink
+         —— --ef-ink 在深色是 #EDEDED，拿它写「黄底取墨」就是白字压黄底（坑 #15）；
+      2) 浅色下黄压白纸只有 1.1:1，必须补一条墨内描边，否则形状糊掉；
+      3) 只写浅色：深色下 running 本来就是强调色文字，再垫黄底会变成黄字压黄底。
+
+    反向验证：删掉 background、或把 color 改回 var(--ef-ink)，本用例立刻红。
+    """
+    import re
+    d = _decls()
+    m = re.search(
+        r"html:not\(\.dark\) \[data-observation-hero='running'\]\s*\{([^}]*)\}", d)
+    assert m, "缺「活动」垫黄的浅色规则"
+    body = m.group(1)
+    assert "background: var(--ef-accent)" in body, "「活动」应垫亮色底"
+    assert "color: var(--ef-on-accent) !important" in body, \
+        "黄底上的字必须用 --ef-on-accent（恒 #161616）"
+    assert "color: var(--ef-ink)" not in body, \
+        "黄底上的字不能用 --ef-ink：深色下是 #EDEDED，写在黄底上就是白字压黄底"
+    assert "box-shadow: inset 0 0 0 1px var(--ef-ink)" in body, \
+        "浅色下黄压白纸 1.1:1，必须补 1px 墨内描边"
+    # 深色不得垫黄：running 在深色是强调色文字，压黄底会变成黄字压黄底
+    dark = re.search(r"html\.dark \[data-observation-hero='running'\]\s*\{([^}]*)\}", d)
+    assert dark, "缺深色 running 规则"
+    assert "background" not in dark.group(1), "深色不得垫黄底（会变成黄字压黄底）"

@@ -89,28 +89,30 @@ def test_market_badge_sits_inside_card():
 
 
 def test_chart_hover_cursor_stays_a_tint():
-    """悬停光标带不能被「数据取墨」那条规则染成实心墨块。
+    """悬停光标带不能被柱图的刷色规则染成实心块。
 
     真机现象（0.5.6）：鼠标移到柱子上，整列浮起一根更粗的黑柱，柱子本身
     看不见了。原因是 recharts 悬停画的
     `<rect class="recharts-rectangle recharts-tooltip-cursor">`
-    原生是 12% 淡带，而 `html:not(.dark) .recharts-rectangle { fill: 墨 }`
-    把它一起刷实，23px 的带子和 14px 的柱子并成一根 23px 黑柱。
-    反向验证：删掉下面这条 cursor 规则，本用例立刻红。
+    和柱子同属 `.recharts-rectangle`，被「按类名一律刷墨」的规则一起刷实。
+    现在柱图规则只作用于柱子本身（`.recharts-bar-rectangles > .recharts-bar-rectangle`），
+    光标带另有一条 12% 淡墨。
+    反向验证：把柱图规则的选择器放宽回 `.recharts-rectangle`，或删掉 cursor 规则，本用例立刻红。
     """
     import re
     d = _decls()
-    ink_rule = re.search(
-        r"html:not\(\.dark\)\s*\.recharts-rectangle,\s*"
-        r"html:not\(\.dark\)\s*\.recharts-bar-rectangle path\s*\{([^}]*)\}", d)
-    assert ink_rule and "fill: var(--ef-ink) !important" in ink_rule.group(1)
     cur = re.search(
         r"\.recharts-rectangle\.recharts-tooltip-cursor\s*\{([^}]*)\}", d)
     assert cur, "缺悬停光标带的排除规则"
     body = cur.group(1)
     assert "color-mix(in srgb, var(--ef-ink) 12%, transparent)" in body, (
         "光标带必须是淡色，不能是实心墨")
-    assert cur.start() > ink_rule.start(), "排除规则必须写在刷墨之后（同特异性靠顺序）"
+    # 任何改 fill 的规则都不得按 `.recharts-rectangle` 整类刷色（会把光标带一起刷实）
+    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", d):
+        head, decl = m.group(1), m.group(2)
+        if "recharts-rectangle" in head and "tooltip-cursor" not in head and "fill" in decl:
+            assert ".recharts-bar-rectangles > .recharts-bar-rectangle" in head, (
+                f"按 recharts-rectangle 整类刷 fill 会把光标带一起刷实：{head.strip()[:80]}")
 
 
 def test_legend_swatches_have_edge_in_light():
@@ -118,19 +120,23 @@ def test_legend_swatches_have_edge_in_light():
 
     第 4 个以后的模型会落到 26% / 12% 的浅阶，10px 方块压白纸只有 1.2:1，
     形状糊掉。这是「靠填充表达边界」的元素，与颜色无关，一律描边。
+
+    两个必须排掉的同变量消费者：
+    - 占比条分段：每段带行内 width，否则 100% 占比条会被切成一段段黑框；
+    - 提示框行：recharts 把系列色写成行内 color，「总请求数：292」那行会被套黑框
+      （真机截图，用户："黑框不好看"）。
     """
     import re
     d = _decls()
     m = re.search(
-        r"html:not\(\.dark\)\s*\[style\*='--stats-series-'\]:not\(\[style\*='width'\]\),\s*"
-        r"html:not\(\.dark\)\s*\[style\*='--board-chart-'\]:not\(\[style\*='width'\]\)\s*\{([^}]*)\}", d)
+        r"html:not\(\.dark\)\s*\[style\*='--stats-series-'\][^{]*,\s*"
+        r"html:not\(\.dark\)\s*\[style\*='--board-chart-'\][^{]*\{([^}]*)\}", d)
     assert m, "缺图例色块描边规则"
     body = m.group(1)
     assert "box-shadow: inset 0 0 0 1px var(--ef-ink) !important" in body
     assert "border-radius: 0 !important" in body
-    # 占比条分段同样是这个变量，但每段都带行内 width——必须排掉，
-    # 否则 100% 占比条会被切成一段段黑框。
-    assert ":not([style*='width'])" in m.group(0)
+    assert ":not([style*='width'])" in m.group(0), "必须排掉占比条分段"
+    assert ":not([class*='tooltip'])" in m.group(0), "必须排掉提示框行"
 
 
 def test_on_accent_ink_is_scheme_independent(module):

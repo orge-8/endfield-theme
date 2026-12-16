@@ -135,12 +135,21 @@ html[data-ef-motion='calm'] [role='status']:has(> .animate-bounce) > .animate-bo
   background-color: var(--ef-chip) !important;
   color: var(--ef-ink) !important;
 }
-/* 进度/占比条里的绿块是「已占用」填充语义：换成强调色，而不是浅灰。
-   排除分段计量条：那条有自己的一套语义分色（成功=墨、失败=强调色），
-   这条规则的特异性是 (0,3,0)，会把它的第一段抢成黄——深色下就变成
-   「成功黄、失败也黄」，两段分不出来。 */
-[class*='bg-emerald-500']:not([class*='badge']):not([class*='dot']):not([data-dashboard-segmented-meter='true'] *) {
-  background-color: var(--ef-accent) !important;
+/* 「绿块 → 强调色」这条已删除（2026-12-13 真机：「请求成功」徽标看不清）。
+   根因：它按类名子串命中 `bg-emerald-500/10` 这类**半透明底**，把状态 chip
+   （Badge）、提示面板、图标圆底一律刷成黄底；再叠上下面 text-emerald-* 的
+   `color: var(--ef-ink)`，深色下就是「浅墨字压黄底」——实测 1.3:1，字直接没了。
+   真正的条（分段计量条 / 进度条）各有自己的语义分色，不需要这条兜底；
+   剩下的命中全是 chip / 面板 / 圆点，按上面那条回「浅填充 + 墨字」即可。 */
+/* 状态 chip / 提示面板的彩色边框（border-emerald-500/30、border-destructive/30）
+   同样回细线色：底已经回浅填充了，留一条绿/红边就是宿主颜色漏出来
+   （红色还撞「红色只给删除」）。只命中「底色与边框同色系」的组合，
+   删除按钮排除在外。 */
+[class*='bg-emerald-'][class*='border-emerald-']:not(.dashboard-button--destructive),
+[class*='bg-amber-'][class*='border-amber-']:not(.dashboard-button--destructive),
+[class*='bg-red-'][class*='border-red-']:not(.dashboard-button--destructive),
+[class*='bg-destructive'][class*='border-destructive']:not(.dashboard-button--destructive) {
+  border-color: var(--ef-rule) !important;
 }
 /* 红色：只有删除控件保留，其余回墨底/浅填充。 */
 [class*='bg-red-']:not(.dashboard-button--destructive) {

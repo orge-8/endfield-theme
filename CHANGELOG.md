@@ -1,5 +1,107 @@
 # Changelog
 
+## 0.6.0 (2026-12-16)
+
+0.5.6 之后的积压清理：**新增两个输出面（强制色/打印）、补上正文皮肤、修掉一个把徽章
+刷成黄底的字色 bug，并把配置项从设计术语换成用户能看懂的说法**。
+
+### 修 bug：「请求成功」徽标在深色下看不清（用户：「右下的请求成功看不清」）
+
+`60-mobile-fx-audit.css` 里「绿块 → 强调色」那条按类名子串命中
+`bg-emerald-500/10` 这类**半透明底**，把状态 chip、提示面板、图标圆底一律刷成黄底；
+再叠上 `text-emerald-*` 的 `color: var(--ef-ink)`，深色下就是「浅墨字压黄底」——
+实测 **1.3:1**，字直接没了。
+
+- 删掉这条兜底。真正的条（分段计量条/进度条）各有自己的语义分色，不需要它。
+- `:not([class*='badge'])` 当初想拦住徽章，但宿主的徽章类名是
+  `border-emerald-500/30 bg-emerald-500/10 text-emerald-700`——**里面根本没有
+  `badge` 这个词**（`badge` 是 `data-dashboard-badge` 属性），`:not()` 形同虚设。
+- 顺带把「底色与边框同色系」的 chip 彩色边框（`border-emerald-500/30` 等）
+  回细线色：底已经回浅填充，留一条绿/红边就是宿主颜色漏出来，红色还撞「红色只给删除」。
+- 删除按钮（`.dashboard-button--destructive`）显式排除在外。
+
+### 修 bug：浅色首页九个状态灯开/关都是灰黑块
+
+`40-inputs-overlay.css` 里 `[data-status-light='true'][data-status='on']` 本来是
+`background: var(--ef-accent)`，被 `65-light-edges.css` 那条把所有「绿底」刷成墨块的
+规则按更高特异性压死（两份都是 `!important`，赢的是特异性高的那份）——`on` 态成了
+**永远不生效的死规则**，首页 STATUS 卡分不出哪个功能开着。
+
+- 把 `on` 从墨方块规则里摘出来，恢复 `--ef-accent` + `--ef-ink` 描边；
+  实心绿点（`bg-emerald-500`，无 `/` 后缀）仍取墨块。
+- 新增守护用例 `test_running_hero_pads_accent_in_light` 同款思路，防止再被压回去。
+
+### 新增：其他输出面（`75-output-faces.css`）
+
+`skill outputs.md`：颜色是唯一的区别时，换个输出面就没有区别了。补法不是加颜色，
+是给一个**非颜色的备份**。两段都遵守同一套三级阶梯：普通 1px / 当前位置 2px + 800 / 删除 3px。
+
+- **强制色**（`@media (forced-colors: active)`）：质感全关；靠填充表达的块补内描边；
+  当前位置改系统高亮；墨底浅字显式改 `CanvasText`（强制色会去掉 `background`
+  但**不会**去掉 `color`，「墨底浅字」的块会变成浅字落白底、整块消失）；骨架变虚线框。
+- **打印**：先换纸（深色不会印成黑页）；墨底白字成对翻转；导航与浮层不上纸；
+  断页避开标题与记录行。默认不勾「背景图形」时 `background-color`/`background-image`
+  一律不印、`color` 照印，所以先按「颜色全丢」写，再把颜色当加分项。
+
+⚠ 两个坑写进文件头注释：选择器列表里**不能夹注释**，也不能用 `:is(a, b)`——
+让位门控按逗号拆选择器，括号内逗号与行内注释会让整段漏门控。
+
+### 新增：Markdown 正文皮肤（`80-content.css`）
+
+宿主的 `MarkdownRenderer` 给容器挂 `prose prose-sm dark:prose-invert max-w-none`，
+但真机 dist 的全部 CSS 资产里**搜不到任何一条 `prose` 规则**（typography 插件没进
+构建），容器类等于没写；再叠上 Tailwind preflight（标题字号字重退回继承、列表符号
+清零、段距清零），正文是**一堵没有层级的字墙**。
+
+- 按 `skill content.md` 补齐：标题阶梯只靠字号/字重/线粗，正文里黄色总面积目标为 0
+  （只留链接下划块与 `mark`）。
+- 宿主工具类都在 `@layer utilities` 里，本文件规则不在任何 layer → 不用 `!important`
+  就能压过去。
+- 栏宽不写（宿主显式要了 `max-w-none`），字体不写（继承 preamble 已换好的栈）。
+
+### 变更：浅色下加亮的三处（用户：「首页大部分是黑白不好看」）
+
+先量化再动手。实测浅色首页 2828×1560 = 4,411,680 px，黄色仅 **13,649 px = 0.31%**，
+落点只有右下「提问」按钮与答疑模式小灯。零假设基线干净（换 lime/ice/amber 去量同一张图
+分别 0%/0.000%/0.026%）。对照 skill 自带参考截图：`console-light` 0.68%、
+`showcase-light` 0.60%、`reading-light` 0.68%、`specimen-light` 1.24%、`app-light` 2.78%。
+⇒ 差的是**一倍**，不是六倍。
+
+只加在**有真实信号**的地方，不垫「不表示任何东西的黄」：
+
+- **「活动」运行状态大字垫黄**（`20-board.css`）：唯一被 skill 明确允许的加黄点。
+  浅色 `--ef-accent` 底 + `--ef-on-accent` 字 + 1px 墨内描边；深色保持黄字不垫底
+  （否则黄字压黄底）。新增 `test_running_hero_pads_accent_in_light` 守三条硬约束。
+- **状态灯「运行中」恢复亮色**（`65-light-edges.css`，见上）。
+- **三色条回归**（`00-shell.css`）：3px 品红/亮色/薄荷三等分，用 `linear-gradient` 硬色标
+  切三段实色。挂 `h1::after`——首页没有 `<h1>`（`ObservationHome.tsx` 与
+  `ObservationLayout.tsx` 里一个都没有），所以**只作用在有页标题的页面**，
+  首页本来就不出现。
+
+预期 0.31% → 约 **0.49%**（旧副本同步 +0.08% + 状态灯 +0.01% + 「活动」+0.09%），
+仍略低于 skill 控制台的 0.68%。**补不上**，除非加「不表示任何东西的黄」（skill 明令禁止）。
+
+### 变更：配置项改用用户能看懂的说法
+
+| 原来 | 现在 |
+|---|---|
+| 强调色 / Accent | 亮色 / Highlight |
+| 纸色 / Paper | 底色 / Background |
+| 底纹 / Ground | 背景纹理 / Background texture |
+| 等高线 / Contours | 曲线纹理 / Curved lines |
+| 斜线纹 / Hatching | 斜线底纹 / Diagonal hatch |
+
+`accent`/`paper`/`ground` 三个**配置键名不变**（英文枚举也不变），只改 `label`/`hint`/
+`choice:*` 的显示文案，所以旧 `config.toml` 不用迁移。README 配置表同步。
+
+### 内部
+
+- 新增测试 `tests/test_output_faces.py`（171 行）、`tests/test_content.py`（291 行）、
+  `tests/test_flavor_light.py`（311 行）。
+- `tests/test_a11y_1.py` / `test_structure_1.py` / `test_structure_2.py` / `test_board.py`
+  同步断言，并全部做了**反向验证**（把改动改回旧写法，确认对应断言精确变红）。
+- 门禁 `PASS 3 / SKIP 0 / FAIL 0`，pytest **146 passed**（0.5.6 为 145）。
+
 ## 0.5.6 (2026-11-30)
 
 切角收敛。**这是语法修订，不是修 bug**：0.4.0 起写的「切角=可点击」让整行、整卡、

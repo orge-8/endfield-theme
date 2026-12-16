@@ -34,7 +34,7 @@ table, th, td {
   border-color: var(--ef-rule) !important;
 }
 tr {
-  transition: background-color 100ms var(--ef-mech);
+  transition: background-color 100ms var(--ef-ease);
 }
 tbody tr:hover {
   background: var(--ef-chip) !important;
@@ -48,7 +48,7 @@ tbody tr:hover {
 }
 button[data-stats-row='true'] {
   padding-right: 0.5rem;
-  transition: background-color 100ms var(--ef-mech), transform 200ms var(--ef-snap);
+  transition: background-color 100ms var(--ef-ease), transform 200ms var(--ef-snap);
 }
 button[data-stats-row='true']:is(:hover, :focus-visible) {
   background: var(--ef-chip) !important;

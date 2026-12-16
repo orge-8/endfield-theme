@@ -184,3 +184,25 @@ def test_loading_rules_survive_stylegate(env):
             assert gate in b, f"{key} 分支未门控：{b.strip()[:90]}"
 
 
+# ---- 曲线分工：颜色变化用 ease，位移/展开用 mech，出现用 snap ----
+
+def test_colour_transitions_use_ease_not_mech():
+    """颜色过渡必须用 --ef-ease，不得用 --ef-mech（skill motion.md 曲线表）。
+
+    这是「看着不统一、其实是曲线分工」的方向断言，写成断言是为了防后人顺手统一：
+    mech 是慢起硬停，给颜色变化用会让悬停/选中变色带一段迟滞；
+    而位移、展开、擦入、通电、快门与所有退出需要 mech 的硬停。
+    反向验证：把任一处颜色过渡改回 var(--ef-mech)，这条立刻红。
+    """
+    import re
+
+    d = _decls()
+    colour = r"(?<![\w-])(?:background-color|border-color|outline-color|color)\s+[\d.]+m?s\s+var\(--ef-"
+    bad = re.findall(colour + r"mech\)", d)
+    assert not bad, f"颜色过渡不得用 mech：{bad[:3]}"
+    assert re.search(colour + r"ease\)", d), "颜色过渡应使用 --ef-ease"
+    # 反面：位移类必须仍是 mech / snap，防止把 mech 一刀切换成 ease
+    assert re.search(r"transform\s+[\d.]+m?s\s+var\(--ef-mech\)", d), "位移/展开类动效应保持 mech"
+    assert re.search(r"transform\s+[\d.]+m?s\s+var\(--ef-snap\)", d), "记录行右移应是 snap"
+
+

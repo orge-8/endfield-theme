@@ -7,7 +7,7 @@
   /* 顶部留出徽章高度：徽章收回卡片内后不能压住标题 */
   padding-top: 2.25rem !important;
   position: relative;
-  transition: border-color 100ms var(--ef-mech);
+  transition: border-color 100ms var(--ef-ease);
 }
 /* 榜单/已安装徽章：宿主让它们跨在卡片上边框（top-0 + -translate-y-1/2），
    收进卡片内当角标，不跨界、也不压标题。
@@ -53,7 +53,7 @@ html.dark [data-plugin-market-card='true']:focus-within {
   background: var(--ef-panel) !important;
   background-image: none !important;
   border: 1px solid var(--ef-rule) !important;
-  transition: border-color 200ms var(--ef-mech) !important;
+  transition: border-color 200ms var(--ef-ease) !important;
 }
 [data-observation-composer-input='true'] {
   border-radius: 0 !important;
@@ -74,7 +74,7 @@ html.dark [data-observation-composer-input='true']:focus-within {
   border-radius: 0 !important;
   box-shadow: none !important;
   background: var(--ef-ink) !important;
-  transition: background-color 200ms var(--ef-mech) !important;
+  transition: background-color 200ms var(--ef-ease) !important;
 }
 [data-observation-composer='true'][data-mode='ask'] [data-observation-mode-lamp='true'] {
   background: var(--ef-accent) !important;
@@ -93,7 +93,7 @@ html.dark [data-observation-composer-input='true']:focus-within {
   color: #161616 !important;
 }
 [data-observation-send-group='true'] > .dashboard-button {
-  transition: background-color 200ms var(--ef-mech), color 200ms var(--ef-mech) !important;
+  transition: background-color 200ms var(--ef-ease), color 200ms var(--ef-ease) !important;
 }
 /* 模式叠层切换：240ms mech，不做软弹 */
 [data-observation-mode-stack='true'] > [data-layer] {

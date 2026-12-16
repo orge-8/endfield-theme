@@ -18,14 +18,17 @@ def test_structural_page_titles_use_real_content():
     assert plain + "::before" in d
     assert plain + "::after" in d
     assert "content: '//'" in d
-    # 0.5.6：起始条从「品红/强调色/薄荷」三段收敛成一条墨。三色块在 48px 里
-    # 只剩三个 16px 的饱和色点，是整站唯一的彩色，真机读作印刷套准标记。
-    # 品牌标记同一轮也收成三格墨白竖条，三色 token 已无消费者，整组删除。
+    # 2026-12-16：用户要回三色条（skill 的标志性部件），但**只作用在有页标题的页面**
+    # —— 首页没有 h1，所以首页不出现。三段硬色标：品红 / 亮色 / 薄荷，取 skill 的
+    # --ef-tri-a/b/c（#ff00f0 / 亮色 / #00ffa2），不自己发明；硬色标不是渐变过渡。
+    # 反向验证：改回 `background: var(--ef-ink)`，本用例立刻红。
     m = re.search(re.escape(plain) + r"::after\s*\{([^}]*)\}", d)
     assert m, "缺页面起始条规则"
     bar = m.group(1)
-    assert "background: var(--ef-ink)" in bar, "起始条应是一条墨"
-    assert "linear-gradient" not in bar, "起始条还在用三色渐变"
+    assert "linear-gradient" in bar, "起始条应是三色条（硬色标三等分）"
+    assert "#ff00f0" in bar and "#00ffa2" in bar, "三色条缺品红 / 薄荷两端"
+    assert "var(--ef-accent)" in bar, "三色条中段应是亮色"
+    assert "background: var(--ef-ink)" not in bar, "起始条还在用单色墨"
     # 保留 404 的 150px 状态码与移动端既有大标题，不被通用字号/装饰压坏。
     assert ":not([class*='150px'])" in d
     assert base + "::before" not in d, "404 状态码也会被误加 // 前缀"

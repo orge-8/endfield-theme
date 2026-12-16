@@ -89,7 +89,7 @@ html.dark input:focus-visible, html.dark textarea:focus-visible {
   border-radius: 0 !important;
   box-shadow: none !important;
   font-weight: 600;
-  transition: background-color 200ms var(--ef-mech), color 200ms var(--ef-mech);
+  transition: background-color 200ms var(--ef-ease), color 200ms var(--ef-ease);
 }
 [role='tab'][data-state='active'] {
   background: var(--ef-ink) !important;

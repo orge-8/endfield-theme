@@ -3,6 +3,11 @@
  * 1px 细线分区 / 无圆角无阴影无发光 / 短硬机械动效。
  * 变量（--ef-*、--color-* 等）由 et_variants.build_preamble 注入在本块之前。
  * dashboard 管线把 token 写在 html 行内样式上，故覆盖一律 !important。
+ *
+ * 曲线分工（skill motion.md 曲线表；看着不统一，其实是分工，别顺手统一）：
+ * 颜色变化（background-color / color / border-color / outline-color）用 --ef-ease；
+ * 位移、展开、擦入、通电、快门与所有退出用 --ef-mech；出现、逐行入场、记录行右移用 --ef-snap。
+ * 断言见 tests/test_motion.py::test_colour_transitions_use_ease_not_mech。
  */
 
 /* ============ 0. 基底 ============ */
@@ -65,7 +70,7 @@ body {
    切角只给「按下立刻有结果」的小控件，整块着色与字重已经表达了可点与当前。 */
 [data-observation-key='true'] {
   border-radius: 0 !important;
-  transition: background-color 100ms var(--ef-mech), color 100ms var(--ef-mech);
+  transition: background-color 100ms var(--ef-ease), color 100ms var(--ef-ease);
 }
 [data-observation-key='true'][data-active='true'] {
   background: var(--ef-accent) !important;
@@ -206,18 +211,26 @@ html[data-ef-ground='plain'] [data-observation-shell='true']::before {
   letter-spacing: 0.14em;
   vertical-align: 0.28em;
 }
-/* 页面开始处的标题装饰条：3px 墨条。
-   0.5.6 之前这里是品红/强调色/薄荷三段（skill 的三色条），但全站只有它一处
-   彩色，48px 里三个 16px 的饱和色块缩在那，真机上读起来像印刷套准标记
-   （用户：「不好看」）。数据、图表、徽章早就归成墨阶了，这里跟着走墨。
-   色带还在，只表达「这里开始」，不占强调色预算。 */
+/* 页面开始处的标题装饰条：3px 三色条（品红 / 亮色 / 薄荷三等分）。
+   0.5.6 曾把它收敛成一条墨，理由是「全站只有它一处彩色，48px 里三个 16px 的
+   饱和色块缩在那，真机上读起来像印刷套准标记」。
+   2026-12-16 用户重新要回三色条（skill 的标志性部件），但**只作用在有页标题的
+   页面**：首页没有 h1，所以首页不出现 —— 这是用户明确划定的范围，不是遗漏。
+   skill：三色条只放两处（页面最顶上、文章标题正下方），本条是后者。
+   色值取 skill 的 --ef-tri-a/b/c：#ff00f0 / 亮色 / #00ffa2，不自己发明。
+   用硬色标（hard stop）切三段，不是渐变过渡 —— skill 明令「不要做成渐变」。 */
 [data-dashboard-main='true'] h1:not(.sr-only):not([class*='150px'])::after {
   content: '';
   display: block;
   width: 3rem;
   height: 3px;
   margin: 0.5rem 0 0.75rem;
-  background: var(--ef-ink);
+  background: linear-gradient(
+    to right,
+    #ff00f0 0 calc(100% / 3),
+    var(--ef-accent) calc(100% / 3) calc(200% / 3),
+    #00ffa2 calc(200% / 3) 100%
+  );
 }
 [data-dashboard-main='true'] h1:not(.sr-only) + p {
   max-width: 64ch;

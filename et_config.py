@@ -23,7 +23,7 @@ try:
 except ImportError:  # 平铺加载兜底（真机 Runner 是包式加载）
     from et_variants import DEFAULTS
 
-SUPPORTED_CONFIG_VERSION = "0.5.6"  # 与 _manifest.json 的 version 保持同步
+SUPPORTED_CONFIG_VERSION = "0.6.0"  # 与 _manifest.json 的 version 保持同步
 
 
 class PluginSectionConfig(PluginConfigBase):
@@ -72,27 +72,27 @@ class AppearanceConfig(PluginConfigBase):
     __ui_i18n__ = {
         "zh-CN": {
             "title": "外观",
-            "description": "六个开关决定主题变体。明暗跟随 WebUI 设置；官方风格选千禧/未来复古时主题让位。",
+            "description": "六个开关决定外观。明暗跟随 WebUI 设置；官方风格选千禧/未来复古时本插件让位。",
         },
         "en-US": {
             "title": "Appearance",
-            "description": "Six switches select the variant. Light/dark follows the WebUI; the theme yields under Millennium/Future-Retro styles.",
+            "description": "Six switches select the look. Light/dark follows the WebUI; this plugin yields under Millennium/Future-Retro styles.",
         },
     }
 
     accent: Literal["yellow", "lime", "ice", "amber"] = Field(
         default=DEFAULTS["accent"],
         description=(
-            "强调色：yellow(标准黄 #FFFA00) / lime(青柠 #B8FF3D) / "
+            "亮色：yellow(标准黄 #FFFA00) / lime(青柠 #B8FF3D) / "
             "ice(冰蓝 #7DE6FF) / amber(琥珀 #FFB31F)。"
             "只用于当前位置、可点击内容与醒目提醒的填充"
         ),
         json_schema_extra={
-            "label": "强调色",
+            "label": "亮色",
             "hint": "只用于当前位置、可点击内容与醒目提醒的填充",
             "i18n": {
                 "zh-CN": {
-                    "label": "强调色",
+                    "label": "亮色",
                     "hint": "只用于当前位置、可点击内容与醒目提醒的填充",
                     "choice:yellow": "标准黄（#FFFA00）",
                     "choice:lime": "青柠（#B8FF3D）",
@@ -100,7 +100,7 @@ class AppearanceConfig(PluginConfigBase):
                     "choice:amber": "琥珀（#FFB31F）",
                 },
                 "en-US": {
-                    "label": "Accent",
+                    "label": "Highlight",
                     "hint": "Fills only the current location, clickable items and alerts",
                     "choice:yellow": "Standard yellow (#FFFA00)",
                     "choice:lime": "Lime (#B8FF3D)",
@@ -113,23 +113,23 @@ class AppearanceConfig(PluginConfigBase):
     paper: Literal["neutral", "warm", "cool"] = Field(
         default=DEFAULTS["paper"],
         description=(
-            "纸色：neutral(中性灰白) / warm(暖米色) / cool(冷青灰)。"
-            "只影响背景、面板、细线与浅灰填充，文字墨色不变"
+            "底色：neutral(中性灰白) / warm(暖米色) / cool(冷青灰)。"
+            "只影响背景、卡片底色、细线与浅灰填充，文字颜色不变"
         ),
         json_schema_extra={
-            "label": "纸色",
-            "hint": "只影响背景、面板、细线与浅灰填充，文字墨色不变",
+            "label": "底色",
+            "hint": "只影响背景、卡片底色、细线与浅灰填充，文字颜色不变",
             "i18n": {
                 "zh-CN": {
-                    "label": "纸色",
-                    "hint": "只影响背景、面板、细线与浅灰填充，文字墨色不变",
+                    "label": "底色",
+                    "hint": "只影响背景、卡片底色、细线与浅灰填充，文字颜色不变",
                     "choice:neutral": "中性灰白",
                     "choice:warm": "暖米色",
                     "choice:cool": "冷青灰",
                 },
                 "en-US": {
-                    "label": "Paper",
-                    "hint": "Affects backgrounds, panels, hairlines and light fills only; ink stays",
+                    "label": "Background",
+                    "hint": "Affects backgrounds, card fills, hairlines and light fills only; text colour stays",
                     "choice:neutral": "Neutral gray-white",
                     "choice:warm": "Warm beige",
                     "choice:cool": "Cool gray-blue",
@@ -196,27 +196,27 @@ class AppearanceConfig(PluginConfigBase):
     ground: Literal["contours", "grid", "hatch", "plain"] = Field(
         default=DEFAULTS["ground"],
         description=(
-            "底纹：contours(等高线) / grid(网格) / hatch(斜线纹) / plain(无)。"
+            "背景纹理：contours(曲线纹理) / grid(网格) / hatch(斜线底纹) / plain(无)。"
             "只铺在主区留白处，极淡，随明暗自动适配"
         ),
         json_schema_extra={
-            "label": "底纹",
+            "label": "背景纹理",
             "hint": "只铺在主区留白处，极淡，随明暗自动适配",
             "i18n": {
                 "zh-CN": {
-                    "label": "底纹",
+                    "label": "背景纹理",
                     "hint": "只铺在主区留白处，极淡，随明暗自动适配",
-                    "choice:contours": "等高线",
+                    "choice:contours": "曲线纹理",
                     "choice:grid": "网格",
-                    "choice:hatch": "斜线纹",
+                    "choice:hatch": "斜线底纹",
                     "choice:plain": "无",
                 },
                 "en-US": {
-                    "label": "Ground",
+                    "label": "Background texture",
                     "hint": "Faint texture in the main area margins only; follows light/dark",
-                    "choice:contours": "Contours",
+                    "choice:contours": "Curved lines",
                     "choice:grid": "Grid",
-                    "choice:hatch": "Hatching",
+                    "choice:hatch": "Diagonal hatch",
                     "choice:plain": "None",
                 },
             },

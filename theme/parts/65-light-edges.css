@@ -76,41 +76,63 @@ html:not(.dark) :is(
   box-shadow: none !important;
 }
 /* 分段计量条按语义分段，不能整条刷成一个色（否则「成功 8 / 失败 1」并成一条黑杠，
-   什么也读不出）。两套配色共用同一套语义：成功=墨、加载中=墨 45%、熔断=墨 72%、
-   失败=强调色（失败是"要看一眼"，落在强调色允许的第三种含义里；红色仍只给删除）。
-   深浅都走墨阶而不是只在浅色改：深色下宿主的 bg-emerald 会被"占比条"那条规则
-   刷成黄，失败段却是暗灰——成功黄、失败灰，语义正好倒过来。 */
+   什么也读不出）。两套配色共用同一套语义：成功/主体=墨 72%、加载中=墨 46%、
+   熔断=墨 100%、失败=强调色（失败是"要看一眼"，落在强调色允许的第三种含义里；
+   红色仍只给删除）。
+   主体段从纯墨降到 72%：首页的磁盘占用 / Prompt 缓存四条全是纯黑条，
+   整页读起来就是一片黑白（2026-12-13 真机）。灰阶三档 100 / 72 / 46 仍能互相区分。
+   深浅都走墨阶而不是只在浅色改：深色下墨阶对深纸同样有层次。 */
 [data-dashboard-segmented-meter='true'] > span {
-  background: var(--ef-ink) !important;
+  background: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
   box-shadow: none !important;
 }
 [data-dashboard-segmented-meter='true'] > span.bg-sky-500 {
-  background: color-mix(in srgb, var(--ef-ink) 45%, transparent) !important;
+  background: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
 }
 [data-dashboard-segmented-meter='true'] > span.bg-orange-500,
 [data-dashboard-segmented-meter='true'] > span.bg-amber-500 {
-  background: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
+  background: var(--ef-ink) !important;
 }
 [data-dashboard-segmented-meter='true'] > span.bg-red-500,
 [data-dashboard-segmented-meter='true'] > span.bg-destructive {
   background: var(--ef-accent) !important;
 }
-/* 运行中（Bot 总览的 bg-primary）与"加载成功"同义：都算占据主体，取墨 */
+/* 运行中（Bot 总览的 bg-primary）与"加载成功"同义：都算占据主体，取墨 72% */
 [data-dashboard-segmented-meter='true'] > span.bg-primary {
-  background: var(--ef-ink) !important;
+  background: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
 }
 /* 空闲/无数据的段：细线色，别被上面的墨填充染成一整条 */
 [data-dashboard-segmented-meter='true'] > span.bg-muted,
 [data-dashboard-segmented-meter='true'] > span.bg-secondary {
   background: var(--ef-rule) !important;
 }
-/* 图表与统计系列条：浅色下数据一律用 trace（墨），不占强调色。
-   理由：黄柱/黄条压白底本来就没有边（1.1:1），套 1px 黑框又变成"方框里的一张纸"。
-   skill 里强调色只表示当前位置 / 可点击 / 醒目提醒——数据不是这三者。
-   深色仍保留强调色（黄在深底上可见，且暗色下是主要数据色）。 */
-html:not(.dark) .recharts-rectangle,
-html:not(.dark) .recharts-bar-rectangle path {
+/* 首页柱图：灰柱 + 当前那根强调色（2026-12-13 真机：首页整片纯墨，用户「大部分是黑白不好看」）。
+   skill components.md「柱图」：灰柱；悬停的或 .is-here 的那根变成 trace 色；
+   超过阈值的在顶上挂一个黄色小方块。不用红绿、不用渐变。
+   - 默认柱：墨 46%（压白纸 3.4:1，够读，又不像一排黑砖）；
+   - 最后一根 = 时间序列的「当前」→ 强调色 + 1px 墨描边（黄压白底 1.1:1，没有边会糊）；
+   - 悬停：墨 100%（加深，不占第二个黄——「一排只留一个黄」）。
+   选择器按真机 DOM 写：每根柱是 `<g class="recharts-bar-rectangle">`，父层是
+   `<g class="recharts-bar-rectangles">`；Background 与 LabelList 都渲染 null，
+   所以最后一根就是 :last-child。
+   原来那条「浅色图表一律刷墨」整条删除：统计页的系列色（--stats-series-N）
+   要靠自己的 fill 属性生效，统计页的多系列才分得开。 */
+html:not(.dark) [data-observation-chart='true'] .recharts-bar-rectangles > .recharts-bar-rectangle path {
+  fill: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
+}
+html:not(.dark) [data-observation-chart='true'] .recharts-bar-rectangles > .recharts-bar-rectangle:last-child path {
+  fill: var(--ef-accent) !important;
+  stroke: var(--ef-ink) !important;
+  stroke-width: 1px !important;
+}
+html:not(.dark) [data-observation-chart='true'] .recharts-bar-rectangles > .recharts-bar-rectangle:hover path {
   fill: var(--ef-ink) !important;
+}
+/* 统计页系列 0 是强调色：浅色下黄压白底没有边 → 按 fill 属性选中这条系列的形状补描边
+   （recharts 把 Bar / Cell 的 fill 写成 path 的属性）。 */
+html:not(.dark) [data-statistics-page='true'] [fill*='--stats-series-0'] {
+  stroke: var(--ef-ink) !important;
+  stroke-width: 1px !important;
 }
 /* 悬停光标带必须排除在上面那条之外。recharts 悬停时给整列画一个
    `<rect class="recharts-rectangle recharts-tooltip-cursor">`，原生填充是
@@ -122,15 +144,19 @@ html:not(.dark) .recharts-bar-rectangle path {
 .recharts-rectangle.recharts-tooltip-cursor {
   fill: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
 }
+/* 统计页系列色：浅色用「强调色 + 墨阶」（2026-12-13 用户选的方向：灰阶数据 + 峰值一根黄）。
+   原来这里把 series-0 也压成墨，四个系列全是灰黑，读不出谁是谁。
+   series-0 落在强调色上，靠上面那条按 fill 属性补的 1px 墨描边保住边界；
+   其余系列走墨阶 100 / 72 / 46 / 34 / 26 / 20 / 12，多系列靠深浅区分（skill：不用红绿）。 */
 html:not(.dark) [data-statistics-page='true'] {
-  --stats-series-0: var(--ef-ink) !important;
-  --stats-series-1: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
-  --stats-series-2: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
-  --stats-series-3: color-mix(in srgb, var(--ef-ink) 26%, transparent) !important;
+  --stats-series-0: var(--ef-accent) !important;
+  --stats-series-1: var(--ef-ink) !important;
+  --stats-series-2: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
+  --stats-series-3: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
   --stats-series-4: var(--ef-rule) !important;
   --stats-series-5: color-mix(in srgb, var(--ef-ink) 34%, transparent) !important;
-  --stats-series-6: color-mix(in srgb, var(--ef-ink) 20%, transparent) !important;
-  --stats-series-7: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
+  --stats-series-6: color-mix(in srgb, var(--ef-ink) 26%, transparent) !important;
+  --stats-series-7: color-mix(in srgb, var(--ef-ink) 20%, transparent) !important;
   --stats-series-other: color-mix(in srgb, var(--ef-ink) 12%, transparent) !important;
 }
 /* 图表图例色块（10px 小方块，行内 `background: var(--stats-series-N)`）：
@@ -139,11 +165,15 @@ html:not(.dark) [data-statistics-page='true'] {
    （真机：「mimo-v2.5 前面那个小方块只剩一团黄，边界不清」）。
    这是「靠填充表达边界」的元素，必须自带一条线——和黄色无关，
    分到第几个模型都一样成立。深色下墨阶对深纸本来就有边，不加。
-   必须排除 `[style*='width']`：占比条的分段也是同一个变量，但每段都带
-   行内 width（`width: 84.6%; min-width: 2px;`），一刀切描边会让
-   100% 占比条每一段都套一圈黑框。色块不带 width，分段一定带。 */
-html:not(.dark) [style*='--stats-series-']:not([style*='width']),
-html:not(.dark) [style*='--board-chart-']:not([style*='width']) {
+   必须排除两类同变量消费者：
+   1) `[style*='width']`：占比条的分段也是同一个变量，但每段都带行内 width
+      （`width: 84.6%; min-width: 2px;`），一刀切描边会让 100% 占比条每段都套黑框。
+   2) `[class*='tooltip']`：recharts 把系列色写成提示框行的**行内 color**
+      （`color: var(--board-chart-1)`，见 ObservationHome 的 keys[].color），
+      于是「总请求数：292」那一行也被套上一圈黑框（真机截图，用户："黑框不好看"）。
+      色块不带 tooltip 类，提示框行一定带。 */
+html:not(.dark) [style*='--stats-series-']:not([style*='width']):not([class*='tooltip']),
+html:not(.dark) [style*='--board-chart-']:not([style*='width']):not([class*='tooltip']) {
   border-radius: 0 !important;
   box-shadow: inset 0 0 0 1px var(--ef-ink) !important;
 }
@@ -152,15 +182,35 @@ html:not(.dark) [style*='--board-chart-']:not([style*='width']) {
 [style*='--board-chart-']:not([style*='width']) {
   border-radius: 0 !important;
 }
-/* 状态点（在线 / 已连接 / 已启用）：浅色下用墨块。
-   它本来被套了「黄块 + 1px 黄边框 + 1px 墨内描边」，8px 上等于三层，放大看就是
-   一个套着黑框的小黄方。状态点用 6–8px 墨方块最干净，也让强调色回收。 */
-html:not(.dark) :is(
-  [data-status-light='true'][data-status='on'],
-  [data-dashboard-feature-status='true'][data-enabled='true'] [data-dashboard-feature-status-light='true'],
-  [class*='bg-emerald-500']
-) {
+/* 状态点（在线 / 已连接 / 已启用）：墨方块，深浅两套都写。
+   实心绿（bg-emerald-500，不带 / 透明度）才是状态点；带透明度的
+   （/10、/15、/5）是 chip / 提示面板 / 图标圆底，回「浅填充 + 墨字」。
+   拆成多条写、不用 :is(...)：门控按逗号拆选择器列表，:is() 里的第二、三条会
+   丢掉 html:not(.dark) 前缀，在深色下跟着变。
+   ⚠ 状态灯 on 不在这里取墨 —— 见下面「状态灯运行中恢复亮色」那段。 */
+html:not(.dark) [data-dashboard-feature-status='true'][data-enabled='true'] [data-dashboard-feature-status-light='true'],
+html:not(.dark) [class*='bg-emerald-500']:not([class*='bg-emerald-500/']) {
   background: var(--ef-ink) !important;
+  border-color: var(--ef-ink) !important;
+  box-shadow: none !important;
+}
+html.dark [data-dashboard-feature-status='true'][data-enabled='true'] [data-dashboard-feature-status-light='true'],
+html.dark [class*='bg-emerald-500']:not([class*='bg-emerald-500/']) {
+  background: var(--ef-ink) !important;
+  border-color: var(--ef-ink) !important;
+  box-shadow: none !important;
+}
+/* 状态灯「运行中」恢复亮色（2026-12-16 用户授权）。
+   40-inputs-overlay.css 的原设计就是「运行=强调色」，被本节原来的墨方块规则
+   压死了：两份 !important 抢同一元素，本节特异性 (0,3,1) > 40 的 (0,2,0)，
+   赢的是特异性高的那份，而读代码时看不出来（AGENTS.md 坑 #10）。
+   现在只把状态灯 on 从墨方块里摘出来；功能状态灯与实心绿点仍取墨，不动。
+   浅色下黄压白纸只有 1.1:1，必须有边：状态灯自带 1px border，40 已把它写成
+   强调色（等于没边），这里染墨 —— 有边框的染边框、不叠内描边（AGENTS.md 坑 #11），
+   8px 上是「墨边 + 黄块」两层，不是原来那种三层。
+   深色不写：黄对 #191919 是 15.8:1，本来就有边，40 的规则直接生效。 */
+html:not(.dark) [data-status-light='true'][data-status='on'] {
+  background: var(--ef-accent) !important;
   border-color: var(--ef-ink) !important;
   box-shadow: none !important;
 }

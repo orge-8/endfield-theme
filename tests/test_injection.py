@@ -141,7 +141,7 @@ def test_config_schema_localized(module):
     assert appearance["title"] == "外观"
     assert appearance["i18n"]["zh-CN"]["title"] == "外观"
 
-    expected_labels = {"accent": "强调色", "paper": "纸色", "density": "密度"}
+    expected_labels = {"accent": "亮色", "paper": "底色", "density": "密度"}
     expected_choices = {
         "accent": {
             "yellow": "标准黄（#FFFA00）", "lime": "青柠（#B8FF3D）",
