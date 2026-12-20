@@ -64,36 +64,38 @@ def test_preamble_important_overrides(module):
 
 
 def test_light_chart_series_are_ink(module):
-    """浅色下所有图表系列取墨阶，强调色不参与数据。
+    """两套配色下所有图表系列都取墨阶，强调色不参与数据（0.6.3 柱图统一成墨阶）。
 
     宿主的 --stats-series-0 = hsl(--color-chart-1)，series-5..7 还是
     color-chart-1/2/3 的 50% 版——所以源头必须改。0.5.6 之前浅色 chart-1
     是强调色，第 5 个以后的模型在图例里就是一个压白纸的小黄方块
     （真机：mimo-v2.5 前那个方块没有边界）。
-    反向验证：把浅色 chart-1 改回 a_hsl，下面第一条立刻红。
+    0.6.3（用户裁决「柱图统一成墨阶」）起深色也走墨阶（CHART_DARK），
+    不再让整片黄柱出现——两套主题只差亮度，数据语义完全一致。
+    反向验证：把任一分支的 chart-1 改回强调色 HSL，下面断言立刻红。
     """
     import re
     v = module.resolve("yellow", "neutral", "standard")
     pre = module.build_preamble(v)
     light_block = pre.split("html.dark{")[0]
     dark_block = pre.split("html.dark{")[1]
-    light = dict(re.findall(r"--color-chart-(\d):([^;]+);", light_block))
-    assert set(light) == {"1", "2", "3", "4", "5"}, light
-    for k, val in light.items():
-        assert re.match(r"^0\.0 0\.0% [\d.]+% !important$", val.strip()), (
-            f"浅色 chart-{k} 不是墨阶：{val}"
-        )
-    # 墨阶要从深到浅排开，否则系列之间分不出
-    ls = [float(light[k].split()[2].rstrip('%')) for k in "12345"]
-    assert ls == sorted(ls) and ls[0] < 15 and ls[-1] > 80, ls
-    # 深色仍以强调色为主数据色（深底上黄可见），但第 5 色必须是墨阶：
-    # 宿主的 --stats-series-4 在页面作用域外直接取 hsl(--color-chart-5)，
-    # 留着薄荷绿就会在弹层/表格里冒出一段绿数据。
-    assert "--color-chart-1:59.6 100% 50% !important" in dark_block
-    dark5 = re.search(r"--color-chart-5:([^;]+);", dark_block)
-    assert dark5 and dark5.group(1).strip().startswith("0.0 0.0%"), (
-        f"深色 chart-5 不是墨阶：{dark5 and dark5.group(1)}"
-    )
+    for name, block in (("light", light_block), ("dark", dark_block)):
+        m = dict(re.findall(r"--color-chart-(\d):([^;]+);", block))
+        assert set(m) == {"1", "2", "3", "4", "5"}, f"{name} 缺系列色：{m}"
+        for k, val in m.items():
+            assert re.match(r"^0\.0 0\.0% [\d.]+% !important$", val.strip()), (
+                f"{name} chart-{k} 不是墨阶：{val}"
+            )
+        # 墨阶要从深到浅排开（浅色 8.6%→85%，深色 92.9%→30% 反序），
+        # 否则系列之间分不出
+        ls = [float(m[k].split()[2].rstrip('%')) for k in "12345"]
+        if name == "light":
+            assert ls == sorted(ls) and ls[0] < 15 and ls[-1] > 80, ls
+        else:
+            assert ls == sorted(ls, reverse=True) and ls[0] > 85 and ls[-1] < 40, ls
+        # 强调色不得出现在任何一档
+        assert f"--color-chart-1:{v['accentHsl']}" not in block, (
+            f"{name} chart-1 不得再取强调色")
 
 
 def test_preamble_primary_is_ink_in_both_schemes(module):
@@ -163,3 +165,63 @@ def test_preamble_paper_variants_differ(module):
     assert warm != cool
 
 
+
+
+def test_accent_text_tier_registered_but_unused(module):
+    """0.6.1：强调色的「能写字」压暗档登记进 preamble，供将来用。
+
+    反向验证：把 ACCENTS 里的 text 档删掉，本用例立刻红。
+    浅色下带颜色的字一律取墨（0.5.6 真机 1268 个黄字），所以这一档
+    **不许有消费者**——CSS 里不得出现 var(--ef-accent-text)。
+    """
+    expected = {"yellow": "#747100", "lime": "#4E7A00", "ice": "#007895", "amber": "#966300"}
+    for name, text in expected.items():
+        pre = module.build_preamble(module.resolve(name, "neutral", "compact"))
+        assert f"--ef-accent-text:{text}" in pre, f"{name} 缺文字档"
+    css = theme_css()
+    assert "var(--ef-accent-text)" not in css, "文字档登记但不许被消费"
+
+
+def test_progress_blue_registered_but_unused(module):
+    """0.6.1：进度蓝登记进 preamble，但 dashboard 无「进行中大数字」场景。
+
+    核宿主 1.10.8 源码：13 处 data-board-number 全是累计值或静态读数。
+    CSS 里不得出现 var(--ef-info) —— 进度条/滑条保持强调色。
+    """
+    pre = module.build_preamble(module.resolve("yellow", "neutral", "compact"))
+    assert "--ef-info:#0092DC" in pre
+    assert "--ef-info-ink:#0075B3" in pre
+    css = theme_css()
+    assert "var(--ef-info)" not in css, "进度蓝登记但不许被消费"
+
+
+def test_settings_tabs_active_is_accent_view_switch():
+    """0.6.1：设置页顶栏页签是整页切换（算导航），当前段用强调色块。
+
+    其余 Radix Tabs 与选值分段必须保持墨底反白——一屏黄块最多三处。
+    反向验证：把 settings-tabs 的 active 改回 var(--ef-ink)，本用例立刻红。
+    """
+    css = theme_css()
+    block = css.split("[data-dashboard-settings-tabs='true'][data-state='active']")[1][:300]
+    assert "background: var(--ef-accent) !important" in block, "设置页顶栏当前段应为强调色"
+    assert "color: var(--ef-on-accent) !important" in block, "黄底上的字必须用 --ef-on-accent"
+    # 通用页签仍是墨底反白（页内切换 / 选值）
+    generic = css.split("[role='tab'][data-state='active']")[1][:300]
+    assert "background: var(--ef-ink) !important" in generic, "通用页签应保持墨底反白"
+
+
+def test_progress_bar_220ms_matches_skill_figfill():
+    """0.6.1：进度条按格跳 240ms → 220ms，对齐 skill motion.md 的 figFill 档。"""
+    css = theme_css()
+    assert "transition: transform 220ms steps(24, end)" in css
+    assert "transform 240ms steps(24, end)" not in css
+
+
+def test_theme_reveal_duration_follows_radius():
+    """0.6.1：深浅揭幕时长按半径算（240–600ms，恒定约 3000 像素/秒）。
+
+    反向验证：把 fx.js 里的 Math.max(240, Math.min(600, r / 3)) 改回固定 420，本用例立刻红。
+    """
+    fx = (PLUGIN_DIR / "theme" / "endfield-fx.js").read_text(encoding="utf-8")
+    assert "Math.max(240, Math.min(600, r / 3))" in fx
+    assert "duration: 420" not in fx, "揭幕不应再是固定 420ms"

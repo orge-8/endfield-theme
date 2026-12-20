@@ -60,20 +60,21 @@
   font-weight: 700 !important;
   letter-spacing: 0 !important;
 }
-/* ---- 4b 补充（浅色先行）：模块序号 / 标题后的斜线纹带 / 悬停黄底 ----
-   全部限定 html:not(.dark)：本轮深色不同步改，先在观察首页验。
+/* ---- 4b 补充：模块序号 / 标题后的斜线纹带 / 悬停黄底 ----
+   0.6.3（用户裁决「统一浅色和深色」）起深浅两套都生效：编号块和斜线纹带是结构件，
+   跟配色无关，之前只写 html:not(.dark) 导致深色下整块缺席。
    序号来自 DOM 真实顺序（counter），不编数据；模块不可点 → 直角，不切角。 */
 
-/* 计数作用域：整块面板从 01 起，跨 BoardGrid 连续（浅色限定，与消费它的 ::before 一致） */
-html:not(.dark) [data-board='true'] {
+/* 计数作用域：整块面板从 01 起，跨 BoardGrid 连续 */
+[data-board='true'] {
   counter-reset: ef-mod;
 }
-html:not(.dark) [data-board-module='true'] {
+[data-board-module='true'] {
   counter-increment: ef-mod;
 }
 
-/* 编号块：墨底白字，字段字号 13px / 宽度 112% / 等宽数字 */
-html:not(.dark) [data-board-module-head='true']::before {
+/* 编号块：墨底反白（深色下是浅墨底深字，同一墨阶反色），字段字号 13px / 宽度 112% / 等宽数字 */
+[data-board-module-head='true']::before {
   content: 'No.' counter(ef-mod, decimal-leading-zero);
   flex: 0 0 auto;
   padding: 0.1rem 0.4rem;
@@ -89,19 +90,21 @@ html:not(.dark) [data-board-module-head='true']::before {
   transition: background-color 100ms var(--ef-ease), color 100ms var(--ef-ease);
 }
 /* 编辑态（拖动 / 加卡片）隐藏序号：顺序随时会变，序号只会干扰排版 */
-html:not(.dark) [data-observation-home='true'][data-editing='true'] [data-board-module-head='true']::before,
-html:not(.dark) [data-board-module='true'][data-editing='true'] [data-board-module-head='true']::before {
+[data-observation-home='true'][data-editing='true'] [data-board-module-head='true']::before,
+[data-board-module='true'][data-editing='true'] [data-board-module-head='true']::before {
   content: none;
 }
 
 /* 标题后的斜线纹带：label 吃掉剩余宽度。
    **不带左端墨块**：套件 .ef-bar-title 的墨块是配粗体大标题的，落在 13px 的模块标题后面
    读起来像一颗多余的项目符号（真机截图）。只留纹理带。
-   浓度取 18% 而非套件的 22%：22% 压模块白板合成 1.61:1，超装饰面上限 1.60；18% 为 1.45:1。 */
-html:not(.dark) [data-board-module-label='true'] {
+   浓度：浅色 18% 压模块白板合成 1.45~1.47:1（套件 22% 是 1.61:1，超装饰面上限 1.60）。
+   深色 18% 浅墨压深板合成 1.67~1.71:1 同样超上限，降到 16%（1.57~1.59，与 --ef-contour
+   深色档同一处理）。 */
+[data-board-module-label='true'] {
   flex: 1 1 auto;
 }
-html:not(.dark) [data-board-module-label='true']::after {
+[data-board-module-label='true']::after {
   content: '';
   flex: 1 1 0;
   min-width: 0;
@@ -113,34 +116,46 @@ html:not(.dark) [data-board-module-label='true']::after {
     color-mix(in srgb, var(--ef-ink) 18%, transparent) 5px 6.5px
   );
 }
+html.dark [data-board-module-label='true']::after {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--ef-ink) 16%, transparent) 5px 6.5px
+  );
+}
 
 /* 悬停 / 聚焦：只有编号块变黄（「正在看这里」）。
    整条标题条铺黄试过并被否掉：真机截图里是一整条黄底 + 黑边，读起来像横幅
    （skill 明令不做黄底横幅），黄底上的斜线纹像划痕，编号块在黄底上像一块黑砖。
    改成只给编号块上色，一排仍然只有一个黄（skill：不要同一排两个黄色的当前）。
-   浅色下黄块必须有边，用 inset 描边，不动布局。 */
-html:not(.dark) [data-board-module='true']:hover [data-board-module-head='true']::before,
-html:not(.dark) [data-board-module='true']:focus-within [data-board-module-head='true']::before {
+   浅色下黄块必须有边 → inset 描边（不动布局）；深色黄对深底 14:1 已有边，
+   再套一圈墨框就是白框围黄块，反而多一层。 */
+[data-board-module='true']:hover [data-board-module-head='true']::before,
+[data-board-module='true']:focus-within [data-board-module-head='true']::before {
   background: var(--ef-accent);
   color: var(--ef-on-accent);
+}
+html:not(.dark) [data-board-module='true']:hover [data-board-module-head='true']::before,
+html:not(.dark) [data-board-module='true']:focus-within [data-board-module-head='true']::before {
   box-shadow: inset 0 0 0 1px var(--ef-ink);
 }
 
 /* 强制色：填充块退成系统色，靠内描边保住边界（outline 不占布局） */
 @media (forced-colors: active) {
-  html:not(.dark) [data-board-module-head='true']::before {
+  [data-board-module-head='true']::before {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
 }
-/* 打印：背景被丢掉，墨底白字会变白底白字 → 成对翻转；斜线纹不印 → 带子退成一条细线。 */
+/* 打印：背景被丢掉，墨底反白会变白底白字 → 成对翻转；斜线纹不印 → 带子退成一条细线。
+   0.6.3 起深色也有编号块/纹带，两套配色同写（不限定深浅）。 */
 @media print {
-  html:not(.dark) [data-board-module-head='true']::before {
+  [data-board-module-head='true']::before {
     background: none;
     color: #000;
     border: 1px solid #000;
   }
-  html:not(.dark) [data-board-module-label='true']::after {
+  [data-board-module-label='true']::after {
     background: none;
     height: 0;
     border-top: 1px solid #000;
@@ -232,18 +247,20 @@ html:not(.dark) [data-board-module='true']:focus-within [data-board-module-head=
 html.dark [data-observation-hero='running'] {
   color: var(--ef-accent) !important;
 }
-/* 「活动」垫黄（2026-12-16 用户授权，浅色先行）。
-   skill：大标题里可以垫一处黄，垫的是结论词 / 落点词；一页最多一处、每处不超过
-   6 个字、不超过标题两行；这块黄不计入 2–6% 预算，但按这两条单独封顶。
-   「活动」是运行状态结论，2 个字，全页只此一处。
-   浅色下黄压白纸只有 1.1:1，没有边形状会糊 → 补 1px 墨内描边（inset，不动布局）。
-   黄底上的字用 --ef-on-accent（恒 #161616），不能用 --ef-ink：
+/* 「活动」荧光笔（0.6.2 用户裁决：整块垫黄 + 1px 墨描边「不好看」，改半高荧光笔）。
+   做法：黄只垫文字**下半部**（background-size 100% 55% + position bottom），
+   字本身是墨色压在黄上 —— skill 对马克笔的描述是「一行黄底墨字粗体，像荧光笔划过」。
+   与旧版的差别：
+     - 去掉 1px 墨内描边：字是墨色、黄只在字的下半部，形状靠字本身成立，
+       不需要一圈黑线（那圈线让它看起来像贴上去的标签）。
+     - 黄块不再撑满字高：视觉重量降下来，不再压过同一行的运行时长读数。
+   黄底上的字仍用 --ef-on-accent（恒 #161616），不能用 --ef-ink：
    --ef-ink 在深色是 #EDEDED，拿它写「黄底取墨」就是白字压黄底（AGENTS.md 坑 #15）。
-   只写浅色：深色下 running 本来就是强调色文字，再垫黄底会变成黄字压黄底。 */
+   只写浅色：深色下 running 本来就是强调色文字，再垫黄底会变成黄字压黄底。
+   一页仍只此一处、2 个字（skill：每处不超过 6 个字、不超过标题两行）。 */
 html:not(.dark) [data-observation-hero='running'] {
-  background: var(--ef-accent);
+  background: linear-gradient(var(--ef-accent), var(--ef-accent)) left bottom / 100% 55% no-repeat;
   color: var(--ef-on-accent) !important;
-  box-shadow: inset 0 0 0 1px var(--ef-ink);
   padding: 0 0.2em;
 }
 [data-observation-hero='stopped'] {
@@ -316,27 +333,34 @@ html:not(.dark) [data-observation-hero='running'] {
 [data-observation-model-dot] {
   border-radius: 0 !important;
 }
-/* 浅色下改成「强调色 + 墨阶」（2026-12-13 用户选的方向：灰阶数据 + 峰值一根黄）。
-   宿主原色四档全是灰黑：index 0 = --board-chart-1（浅色被主题压成墨）、
-   1 = 墨 45%、2 = chart-1 的 45%、3 = dim 40%——读不出「谁占比最大」。
-   现在：0（行按占比降序，第一行就是最大的那个）= 强调色，1/2/3 = 墨 72/46/26%。
-   黄压白纸只有 1.1:1 → index 0 的色点与分段补 1px 墨内描边（与图例色块同一处理）；
-   色点一律补描边：10px 方块靠填充表达边界，26% 这种浅阶压白纸形状会糊。 */
+/* 占比色阶「强调色 + 墨阶」：0（占比最大那行）= 强调色，1/2/3 = 墨 72/46/26%。
+   宿主原色四档全是灰黑（index 0 = --board-chart-1、1 = 墨 45%、2 = 其 45%、
+   3 = dim 40%）读不出「谁占比最大」。0.6.3 起深浅两套都走这一档（不再只写浅色）：
+   深色下 --board-chart-1 已按用户裁决改成墨阶（柱图统一成墨阶），
+   若色阶仍只写浅色，深色占比条的高亮段就会跟着变灰——而「当前项/徽章/
+   占比条高亮段是黄」是 B 方案里明确保留的强调色块。
+   黄压白纸只有 1.1:1 → index 0 的色点与分段补 1px 墨内描边（与图例色块同一处理），
+   但只写浅色：深色下黄对 #191919 是 14:1 本来就有边，再套 #EDEDED 内描边
+   就变成「白框围黄块」。色点一律补描边（浅色）：10px 方块靠填充表达边界，
+   26% 这种浅阶压白纸形状会糊。 */
+[data-model-index='0'],
+[data-observation-model-dot='0'] {
+  background: var(--ef-accent) !important;
+}
 html:not(.dark) [data-model-index='0'],
 html:not(.dark) [data-observation-model-dot='0'] {
-  background: var(--ef-accent) !important;
   box-shadow: inset 0 0 0 1px var(--ef-ink) !important;
 }
-html:not(.dark) [data-model-index='1'],
-html:not(.dark) [data-observation-model-dot='1'] {
+[data-model-index='1'],
+[data-observation-model-dot='1'] {
   background: color-mix(in srgb, var(--ef-ink) 72%, transparent) !important;
 }
-html:not(.dark) [data-model-index='2'],
-html:not(.dark) [data-observation-model-dot='2'] {
+[data-model-index='2'],
+[data-observation-model-dot='2'] {
   background: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
 }
-html:not(.dark) [data-model-index='3'],
-html:not(.dark) [data-observation-model-dot='3'] {
+[data-model-index='3'],
+[data-observation-model-dot='3'] {
   background: color-mix(in srgb, var(--ef-ink) 26%, transparent) !important;
 }
 html:not(.dark) [data-observation-model-dot] {
@@ -344,7 +368,9 @@ html:not(.dark) [data-observation-model-dot] {
 }
 /* 模型占比行补编号：编号 / 色点 / 名称 / 读数（记录行语法）。
    计数作用域挂在占比条上：counter-reset 对「后代 + 后续兄弟」生效，行是它的后续兄弟。
-   编号用字段样式（次要墨色、不做墨块）：四行都做墨块会压过读数。 */
+   编号用字段样式（次要墨色、不做墨块）：四行都做墨块会压过读数。
+   仍只写浅色：B 范围只含「模块编号块 + 斜线纹带」两件结构件，模型行编号
+   属于「顺带发现、本轮不动」的那一处，留待用户裁决，别顺手放开。 */
 html:not(.dark) [data-observation-model-bar='true'] {
   counter-reset: ef-model-row;
 }

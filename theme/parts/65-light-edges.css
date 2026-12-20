@@ -106,28 +106,21 @@ html:not(.dark) :is(
 [data-dashboard-segmented-meter='true'] > span.bg-secondary {
   background: var(--ef-rule) !important;
 }
-/* 首页柱图：灰柱 + 当前那根强调色（2026-12-13 真机：首页整片纯墨，用户「大部分是黑白不好看」）。
-   skill components.md「柱图」：灰柱；悬停的或 .is-here 的那根变成 trace 色；
-   超过阈值的在顶上挂一个黄色小方块。不用红绿、不用渐变。
-   - 默认柱：墨 46%（压白纸 3.4:1，够读，又不像一排黑砖）；
-   - 最后一根 = 时间序列的「当前」→ 强调色 + 1px 墨描边（黄压白底 1.1:1，没有边会糊）；
-   - 悬停：墨 100%（加深，不占第二个黄——「一排只留一个黄」）。
-   选择器按真机 DOM 写：每根柱是 `<g class="recharts-bar-rectangle">`，父层是
-   `<g class="recharts-bar-rectangles">`；Background 与 LabelList 都渲染 null，
-   所以最后一根就是 :last-child。
-   原来那条「浅色图表一律刷墨」整条删除：统计页的系列色（--stats-series-N）
-   要靠自己的 fill 属性生效，统计页的多系列才分得开。 */
-html:not(.dark) [data-observation-chart='true'] .recharts-bar-rectangles > .recharts-bar-rectangle path {
-  fill: color-mix(in srgb, var(--ef-ink) 46%, transparent) !important;
-}
-html:not(.dark) [data-observation-chart='true'] .recharts-bar-rectangles > .recharts-bar-rectangle:last-child path {
-  fill: var(--ef-accent) !important;
-  stroke: var(--ef-ink) !important;
-  stroke-width: 1px !important;
-}
-html:not(.dark) [data-observation-chart='true'] .recharts-bar-rectangles > .recharts-bar-rectangle:hover path {
-  fill: var(--ef-ink) !important;
-}
+/* 首页柱图：0.6.3（用户裁决「柱图统一成墨阶」）起深浅两套都走墨阶，不再单独刷色。
+   原来这里有三条浅色规则（默认墨 46% / 末柱强调色 + 1px 墨描边 / 悬停墨 100%），
+   写法是 `.recharts-bar-rectangles > .recharts-bar-rectangle path`。真机实测
+   （0.6.2，Edge headless，127.0.0.1:8001）该选择器命中 **0 条**：recharts 在
+   容器与柱之间还套了一层 `g.recharts-layer`
+   （实测链：`path` ← `g.recharts-layer.recharts-bar-rectangle` ← `g.recharts-layer`
+   ← `g.recharts-layer.recharts-bar-rectangles`）。三条规则从未生效，
+   浅色柱子一直是 `--board-chart-1` 回退出来的纯黑。
+   0.6.3 起：preamble 的 `--board-chart-1` 是合法 hex 的墨（浅 #161616 / 深 #EDEDED），
+   宿主 `fill="var(--board-chart-1)"` 自己上墨；Token 图的第二个系列走
+   `--board-chart-2`（墨 45%），堆叠两段靠墨阶深浅区分。
+   「末柱黄」整条删除 —— B 方案的边界是「只有强调色块（当前项 / 徽章 / 占比条
+   高亮段）是黄」，柱是数据不占强调色预算；而且它本来就从未渲染出来过，
+   修好选择器会让两套配色同时凭空多出一根黄柱，属于未授权的观感变更。
+   统计页的系列色（--stats-series-N）靠自己的 fill 属性生效，不受这一段影响。 */
 /* 统计页系列 0 是强调色：浅色下黄压白底没有边 → 按 fill 属性选中这条系列的形状补描边
    （recharts 把 Bar / Cell 的 fill 写成 path 的属性）。 */
 html:not(.dark) [data-statistics-page='true'] [fill*='--stats-series-0'] {

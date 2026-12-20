@@ -168,7 +168,8 @@ body {
   }
 }
 /* 底纹变体（ground）：html[data-ef-ground] 由注入器写在 <html> 上。
-   grid=极淡网格只在右上角晕开；hatch=斜线纹两角渐隐；plain=无底纹。 */
+   grid=极淡网格只在右上角晕开；hatch=斜线纹两角渐隐；dots=点阵只铺右下角一片；
+   plain=无底纹。 */
 html[data-ef-ground='grid'] [data-observation-shell='true']::before {
   background:
     linear-gradient(var(--ef-contour) 1px, transparent 1px) 0 0 / 3rem 3rem,
@@ -181,6 +182,16 @@ html[data-ef-ground='hatch'] [data-observation-shell='true']::before {
   opacity: 0.4;
   -webkit-mask: linear-gradient(200deg, #000, transparent 35%), linear-gradient(20deg, #000, transparent 25%);
   mask: linear-gradient(200deg, #000, transparent 35%), linear-gradient(20deg, #000, transparent 25%);
+}
+/* dots：右下角一片点阵（0.6.1）。纯 CSS 径向渐变，不引图片资产。
+   skill components.md：点阵只许铺右下角一片，**不许铺满全屏**、不许拿点阵或
+   方格纸替换整屏等高线——所以这里用椭圆遮罩收在一角，不做全屏平铺。
+   墨 26% / 13px 间距是 skill 的实测值（游戏档案库）；换成 1.2px 半径的点，
+   浅色合成对比度落在装饰面区间内。 */
+html[data-ef-ground='dots'] [data-observation-shell='true']::before {
+  background: radial-gradient(color-mix(in srgb, var(--ef-ink) 26%, transparent) 1.2px, transparent 1.4px) 0 0 / 13px 13px;
+  -webkit-mask: radial-gradient(ellipse 24rem 16rem at 94% 82%, #000, transparent 72%);
+  mask: radial-gradient(ellipse 24rem 16rem at 94% 82%, #000, transparent 72%);
 }
 html[data-ef-ground='plain'] [data-observation-shell='true']::before {
   display: none;

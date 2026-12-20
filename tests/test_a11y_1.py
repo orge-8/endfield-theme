@@ -310,13 +310,12 @@ def test_accent_fills_have_edge_in_light():
         r"html:not\(\.dark\)\s*\.recharts-rectangle,\s*"
         r"html:not\(\.dark\)\s*\.recharts-bar-rectangle path\s*\{", d), \
         "一律刷墨的规则会让统计页多系列全变成同一种黑"
-    bars = re.search(
-        r"html:not\(\.dark\) \[data-observation-chart='true'\] "
-        r"\.recharts-bar-rectangles > \.recharts-bar-rectangle path\s*\{([^}]*)\}",
-        d,
-    )
-    assert bars and "color-mix(in srgb, var(--ef-ink) 46%, transparent)" in bars.group(1), \
-        "首页柱图默认是灰柱（墨 46%）"
+    # 0.6.3（柱图统一成墨阶）：首页柱图那三条浅色刷色规则（墨 46% / 末柱黄 /
+    # 悬停加深）整段删除。真机实测它们的 `.recharts-bar-rectangles > .recharts-bar-rectangle`
+    # 选择器命中 0 条（recharts 中间还套一层 g.recharts-layer），从未生效；
+    # 现在颜色由 preamble 的 --board-chart-1 合法 hex 墨色自己给出。
+    assert not re.search(r"\[data-observation-chart='true'\]\s+\.recharts-bar-rectangle", d), \
+        "首页柱图不得再按类名单独刷色（选择器命中 0，且与「柱图统一成墨阶」冲突）"
     # 分段计量条必须按语义分段，不能整条刷一个色
     assert "[data-dashboard-segmented-meter='true'] > span.bg-red-500" in d, "计量条失败段应单独配色"
     # 深色命令栏（两套配色恒深）里的黄块不能被套黑线

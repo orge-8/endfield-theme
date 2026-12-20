@@ -1,5 +1,207 @@
 # Changelog
 
+## 0.6.3 (2026-12-20)
+
+### 统一浅色和深色（用户真机对比截图 + 裁决「就按 B，柱图统一成墨阶」）
+
+用户给两张对比截图要求「统一一下浅色和深色」。逐项查实后共 5 处差异，
+用户选 **B = A（结构件补齐深色）+ 柱图统一成墨阶**；「活动」半高荧光笔保持现状。
+
+| # | 差异 | 浅色 | 深色（0.6.2） | 0.6.3 |
+|---|---|---|---|---|
+| 1 | 卡片编号 `No.01`… | 有 | **完全没有** | 两套都有（墨底反白） |
+| 2 | 标题后的斜线纹带 | 有 | 没有 | 两套都有（深色 16%） |
+| 3 | 柱图（请求趋势 / Token 消耗） | 墨柱 | **整片黄柱** | 两套都是墨阶 |
+| 4 | 「活动」状态 | 半高荧光笔 | 纯黄字 | 保持现状（不动） |
+| 5 | 缓存命中率条 / 磁盘条 | 墨格 | 墨阶（浅色自动变） | 两套都只改亮度 |
+
+### 根因（真机实测，比「B 是什么」更底层）
+
+用 `playwright` + Edge headless 在真机 dashboard（`127.0.0.1:8001`，1.10.9）上量 computed style：
+
+- 浅色 `--board-chart-1` 是裸 HSL 三元组 `0.0 0.0% 8.6%`，宿主拿它直接当 SVG
+  `fill="var(--board-chart-1)"` / `background` 用——该值不合法 → **回退纯黑 `rgb(0,0,0)`**；
+  深色是合法 hex `#FFFA00` → **整片黄**。
+- 浅色三条柱图规则（墨 46% / 末柱黄 / 悬停加深）的选择器
+  `.recharts-bar-rectangles > .recharts-bar-rectangle path` 在真机**命中 0 条**
+  （recharts 在容器与柱间还套一层 `g.recharts-layer`）→ 从未生效过，末柱黄根本没出现过。
+
+### 改动
+
+1. **`et_variants.py`**
+   - `--board-chart-1` → 合法 hex 墨：浅 `#161616` / 深 `#EDEDED`（宿主直接消费颜色值）；
+   - `--color-chart-1..5` 深色改走新 `CHART_DARK`（`#EDEDED / #C2C2C2 / #969696 / #6E6E6E / #4D4D4D`，
+     同一 100/72/46/26/12 阶梯的浅墨），深浅都只差亮度。
+2. **`theme/parts/20-board.css`**：编号块 `No.XX`、斜线纹带、悬停黄底去掉 `html:not(.dark)`；
+   深色纹带单独写 **16%**（18% 浅墨压深板 1.67~1.71 超装饰面上限 1.60，16% = 1.57~1.59）；
+   强制色 / 打印两段同步去门控（深色打印墨底反白不再变白底白字）；
+   模型占比色阶 `index 0..3` / 色点去掉门控（`--board-chart-1` 改墨后，深色占比条
+   高亮段的黄只能靠这条规则保住；描边仍只写浅色，深色黄对深底 14:1 已有边）。
+3. **`theme/parts/65-light-edges.css`**：删掉那三条从未命中的浅色柱图刷色规则，
+   颜色由 `--board-chart-1` 墨阶自己给出；末柱黄整条删除（数据不占强调色预算）。
+
+### 测试
+
+- 9 条旧断言随设计改写（`test_flavor_light` 的 `NEW_VISIBLE` → 拆出 `BOTH_SCHEMES`；
+  `test_board` 的 `--board-chart-1` 断言；`test_variants` 的深色 chart 断言；
+  `test_a11y_1` 的「柱图默认灰柱」→ 改为「柱图规则不得回魂」）。
+- 新增：`test_structure_parts_apply_to_both_schemes`、深色 16% 纹带的六组合对比度断言。
+- 变异验证 5 条全部红：编号块加回门控 / 深色纹带改回 18% / 深色柱图回黄 /
+  深色 chart-* 仍走浅色墨阶 / 柱图规则回魂。
+
+### 文件体积整改（pre-commit 体积门禁拦截）
+
+`et_variants.py` 本轮涨到 20.7 KB，超过仓库 pre-commit 的 20 KB 限制（拒绝提交，未用
+`--no-verify` 绕过）。按功能拆出 `et_preamble.py`：`build_preamble` 原样搬走，
+常量表 / `resolve` / `variant_attrs` 留在 `et_variants.py`；`et_variants` 用模块级
+`__getattr__` 懒加载再导出 `build_preamble`，所以 `plugin.py` 与测试的 import 路径不变，
+也避开了 `et_preamble` 顶部 import 常量造成的循环导入。平铺加载兜底路径已实测。
+
+### 验证
+
+门禁 PASS 3（check_plugin / smoke / pytest **153 passed**）；已部署真机并复测 computed fill。
+
+| 面 | 程度 | 说明 |
+|---|---|---|
+| 结构 / 注入闭环 | `verified` | 门禁 + 153 单测 |
+| 根因（裸 HSL 回退、选择器命中 0） | `verified` | 真机 1.10.9 computed style 实测 |
+| 真机观感 | `partial` | 已部署，等用户看浅/深两套 |
+
+### 未纳入 B（留给用户裁决，未动）
+
+- 模型行编号（`[data-observation-model-row]::before`）仍只写浅色；
+- 空状态左侧墨竖条（`50-texture-motion.css:141`）仍只写浅色；
+- 统计页 `--stats-series-*` 在 `60-mobile-fx-audit.css`（无门控）与 `65-light-edges.css`
+  （`html:not(.dark)`）两处重叠，深浅取值不一致（series-5 一处 55% 黄 / 一处 34% 墨）；
+- 浅色图例色块的 1px 墨描边仍只写浅色。
+
+## 0.6.2 (2026-12-20)
+
+### 观感：「活动」整块垫黄改半高荧光笔（用户真机反馈「不好看」）
+
+用户真机截图反馈观察首页的「活动」二字不好看。三个问题：
+
+1. 黄块**撑满整个字高**，视觉重量远超「一处结论词」；
+2. 1px 墨内描边 + `padding: 0 0.2em` 几乎贴字，看起来像**贴上去的标签**；
+3. 与同一行的「0小时18分」抢——黄块那侧压过了真正的数据读数。
+
+改为**半高荧光笔**：黄只垫文字下半部，字本身墨色压在黄上。
+
+```css
+background: linear-gradient(var(--ef-accent), var(--ef-accent)) left bottom / 100% 55% no-repeat;
+color: var(--ef-on-accent) !important;   /* 去掉 box-shadow 墨描边 */
+```
+
+- 去掉 1px 墨内描边：字是墨色、黄只在字的下半部，形状靠字本身成立，不需要那圈黑线。
+- 黄块不再撑满字高，不再压过同行的运行时长读数。
+- skill 对马克笔的描述是「一行黄底墨字粗体，**像荧光笔划过**」——旧版是整块填充，不是划过。
+- 保留：黄底上的字仍用 `--ef-on-accent`（恒 `#161616`，不能用 `--ef-ink`，坑 #15）；
+  只写浅色（深色下 running 本是强调色文字，再垫黄会变成黄字压黄底）；一页仍只此一处、2 个字。
+
+守护用例 `test_running_hero_pads_accent_in_light` → `test_running_hero_is_half_height_marker_in_light`，
+新增两条断言（必须 `left bottom / 100% 55%`、不得有 `box-shadow`）。
+变异验证两条：改回整块填充 → 红；加回描边 → 红。
+
+### 验证
+
+门禁 PASS 3（check_plugin PASS 38 / smoke OK / pytest **152 passed**）。
+
+| 面 | 程度 | 说明 |
+|---|---|---|
+| 结构 / 注入闭环 | `verified` | 门禁 + 152 单测 |
+| 半高荧光笔的 CSS 形态 | `verified` | 两条变异验证 |
+| 真机观感 | `partial` | 已部署真机（dashboard 1.10.9），等用户看效果 |
+
+## 0.6.1 (2026-12-20)
+
+对齐 endfield-ui skill 12-19 更新（新增档案舞台、时长表重测、术语表、验证分级）。
+本轮范围经用户逐项裁决：**只补硬规则缺口 + 新增能力，不动 0.5.6 真机定版的切角与圆角**。
+真机（dashboard dist）本地不可用，视觉面全部 `blocked`，详见文末验证分档。
+
+### 新增：背景纹理 `dots`（点阵，只铺右下角一片）
+
+skill `variation.md` 的 ground 五态里 `dots` 是 12-19 新增的（游戏档案库实测）。
+纯 CSS 径向渐变，**不引图片资产**：13px 间距、墨 26%、椭圆遮罩收在右下角
+（`ellipse 24rem 16rem at 94% 82%`）。skill `components.md` 明确「点阵只许铺右下角
+一片，不能拿点阵或方格纸替换整屏等高线」——所以是遮罩收口，不是全屏平铺。
+
+- `et_variants.GROUNDS` 加 `dots`；`et_config` 的 ground 枚举与中英 choice 同步。
+- 守护用例 `test_resolve_dots_ground_accepted`；原 `test_resolve_invalid_new_dims_fall_back`
+  拿 `dots` 当非法样本，改用 `dotted`。
+
+### 新增：设置页顶栏页签当前段用亮色块
+
+skill：切换视图的分段算导航，当前段可以用黄；选值分段必须墨底反白。
+宿主源码注释与此完全一致——`SegmentedControl` 用 RadioGroup 并注明
+「单选设置使用 radio group 的方向键逻辑，不借用切换页面的 tab 语义」。
+
+- 只染 `[data-dashboard-settings-tabs='true'][data-state='active']`（`routes/settings/index.tsx`
+  的顶栏，整页切换）；其余 Radix Tabs（外观页内那组选「背景作用于哪个部件」、
+  机器人配置、包详情）与选值分段保持墨底反白。
+- 依据 skill「一屏黄块最多三处：导航当前、主按钮、视图切换」——设置页会同时出现
+  两组页签，全染会到 4 处。
+- 黄底上的字用 `--ef-on-accent`（恒 `#161616`），不能用 `--ef-ink`（深色是 `#EDEDED`，
+  AGENTS.md 坑 #15）。页签图标规则本就是 `color: inherit`，自动跟随。
+
+### 登记但不启用：强调色文字档与进度蓝
+
+两项都核过宿主 1.10.8 源码后确认 dashboard **没有对应场景**，登记是为了别让人自己发明。
+
+- `ACCENTS` 补 `text` 档（yellow `#747100` / lime `#4E7A00` / ice `#007895` / amber `#966300`，
+  浅色纸面 4.63–4.67:1）。浅色下带颜色的字一律取墨（0.5.6 真机：插件页一页 1268 个黄字），
+  所以 `--ef-accent-text` **零消费者**，由 `test_accent_text_tier_registered_but_unused` 守住。
+- `INFO` `#0092DC` / `INFO_INK` `#0075B3`。核源码：13 处 `data-board-number` 全是累计值或
+  静态读数（运行时长、请求数、花费、磁盘占用、缓存命中率、机器人总数），
+  **没有一个是「进行中」**；「运行中 2」是状态计数而非进度，用蓝染它等于把进度色当状态色。
+  构建/上传进度在 dashboard 里是进度条（保持强调色）。`--ef-info` **零消费者**。
+
+### 变更：动效时长对齐 skill 12-19 重测表
+
+- 进度条按格跳 240ms → **220ms**（对齐 `figFill`）。
+- 深浅切换扩散圆：固定 420ms → **`Math.max(240, Math.min(600, r / 3))`**
+  （skill `themeReveal`：min 240 / max 600 / pxPerMs 3，速度恒定约 3000 像素/秒）。
+  **观感变化**：从屏幕角落点会拉长到 600ms，从中间点约 370ms。用户已知悉并确认。
+- 模式叠层注释订正：原写「240ms mech」，实际值是 opacity 200ms + transform 280ms，
+  值未动。
+
+### 变更：README 术语换成用户能看懂的说法
+
+skill `glossary.md`：产品界面、用户文档、宣传文字里不出现内部术语。
+本插件正好卡在「产品本身就在介绍这套设计」的线上，按 glossary 的「对人怎么说」列替换：
+
+| 原 | 现 |
+|---|---|
+| 黄穿 | 黄色扫过 |
+| 通电 | 从上往下展开 / 展开 |
+| 擦入 / 擦出 | 扫入 / 扫出 |
+| 记录行 | 列表项 |
+| 揭幕 | 从点击处扩散一个圆 |
+| 逐行亮起 | 逐行出现 |
+| 字段（配置表头） | 配置项 |
+
+**CHANGELOG 作为历史记录不动**——0.5.6 那些「真机五轮返工」的记录里，术语正是当时的语境。
+
+### 验证
+
+门禁 PASS 3（check_plugin PASS 38 / smoke OK / pytest **152 passed**）。
+新增 5 条守护用例，其中 3 条做过变异验证（改回旧实现即变红）：页签墨底、揭幕固定 420、进度条 240。
+
+| 面 | 程度 | 说明 |
+|---|---|---|
+| 结构 / 注入闭环 | `verified` | 门禁 + 152 单测，含 smoke 全生命周期 |
+| 动效数值 | `verified` | 三条新断言逐条变异验证 |
+| `dots` 底纹渲染 | `blocked` | 本地无 dashboard dist（`maibot_dashboard` 包未装、全盘无 `dist/index.html`），无法截图 |
+| 页签亮色块观感 | `partial` | 语义判定来自宿主 1.10.8 源码（`routes/settings/index.tsx`），未真机看过 |
+| 揭幕时长观感 | `partial` | 公式与 skill `fx.js:117` 一致，未真机看过大屏拉长效果 |
+| 强制色 / 打印下的新页签色 | `partial` | 读代码确认 `75-output-faces.css` 第 3/4/5 条已覆盖 `settings-tabs`，未实际输出验证 |
+| 「一屏黄块 ≤ 3」实测 | `not tested` | 需真机量像素占比 |
+
+### 顺带发现（未修）
+
+`60-mobile-fx-audit.css:199` 的 `[data-pill-nav]` 在宿主 1.10.8 源码里**零命中**，
+是死选择器——正是 AGENTS.md 坑 #18 说的那类问题（属性名写错但单测照绿）。
+不在本轮范围，记一笔待查。
+
 ## 0.6.0 (2026-12-16)
 
 0.5.6 之后的积压清理：**新增两个输出面（强制色/打印）、补上正文皮肤、修掉一个把徽章

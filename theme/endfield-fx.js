@@ -5,7 +5,8 @@
  *   2. removeRow   表格删行 → 下方行 200ms snap 补位（FLIP，几何在 pointerdown 冻结）
  *   3. toast 增强  提示条被 React 直接卸载时，克隆一份补完向右擦出 160ms（CSS 进出已覆盖，这里兜底）
  *   4. 深浅揭幕    统一接管所有深浅切换入口（侧边栏按钮 / 外观页分段控件 / auth 页按钮），
- *                  View Transitions 圆形揭幕 420ms 机械曲线。官方侧边栏自带的 500ms
+ *                  View Transitions 圆形揭幕，机械曲线，时长按半径算（240–600ms，
+ *                  恒定约 3000 像素/秒）。官方侧边栏自带的 500ms
  *                  ease-in-out 软曲线被本层替代（WAAPI 优先级高于 CSS，无法只压曲线）。
  *
  * 静止条件（任一满足即全部不动）：
@@ -176,7 +177,7 @@
   /* 三个入口：
      a. 侧边栏按钮（ObservationSidebar）：aria-label「切换到浅色/深色模式」等四语，
         官方自带 startViewTransition(500ms ease-in-out)——本层拦下原 click，
-        用自己的 420ms MECH 替代（软曲线违反机械语法）。
+        用自己的 MECH 揭幕替代（软曲线违反机械语法），时长按半径算 240–600ms。
      b. 外观页 SegmentedControl（aria-label「主题模式」等四语）：官方裸切，补揭幕。
      c. auth 页按钮：aria-label 同 a，官方裸切，补揭幕。
      实现：click 捕获阶段拦下原事件 → startViewTransition 回调里派发替代 click
@@ -185,6 +186,11 @@
 
   function revealWrap(x, y, apply) {
     var r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    /* 时长按半径算：圆越大跑得越久，速度恒定约 3000 像素/秒，夹在 240–600ms。
+       0.6.1 由固定 420ms 改为此式（skill motion.md 的 themeReveal：min 240 / max 600 /
+       pxPerMs 3）。观感变化：从屏幕角落点揭幕时半径大，时长拉长到 600ms；
+       从中间点则约 370ms。 */
+    var dur = Math.max(240, Math.min(600, r / 3));
     html.classList.add('ef-theming');
     var t;
     try {
@@ -197,7 +203,7 @@
     t.ready.then(function () {
       html.animate(
         { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
-        { duration: 420, easing: MECH, pseudoElement: '::view-transition-new(root)' }
+        { duration: dur, easing: MECH, pseudoElement: '::view-transition-new(root)' }
       );
     }).catch(function () {});
     t.finished.finally(function () {

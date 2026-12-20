@@ -95,7 +95,8 @@ html.dark [data-observation-composer-input='true']:focus-within {
 [data-observation-send-group='true'] > .dashboard-button {
   transition: background-color 200ms var(--ef-ease), color 200ms var(--ef-ease) !important;
 }
-/* 模式叠层切换：240ms mech，不做软弹 */
+/* 模式叠层切换：opacity 200ms + transform 280ms，均为 mech，不做软弹。
+   （0.6.1 订正：本行注释原写「240ms mech」，与下面的实际值不符。） */
 [data-observation-mode-stack='true'] > [data-layer] {
   transition: opacity 200ms var(--ef-mech), transform 280ms var(--ef-mech) !important;
 }

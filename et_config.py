@@ -23,7 +23,7 @@ try:
 except ImportError:  # 平铺加载兜底（真机 Runner 是包式加载）
     from et_variants import DEFAULTS
 
-SUPPORTED_CONFIG_VERSION = "0.6.0"  # 与 _manifest.json 的 version 保持同步
+SUPPORTED_CONFIG_VERSION = "0.6.3"  # 与 _manifest.json 的 version 保持同步
 
 
 class PluginSectionConfig(PluginConfigBase):
@@ -193,10 +193,11 @@ class AppearanceConfig(PluginConfigBase):
             },
         },
     )
-    ground: Literal["contours", "grid", "hatch", "plain"] = Field(
+    ground: Literal["contours", "grid", "hatch", "dots", "plain"] = Field(
         default=DEFAULTS["ground"],
         description=(
-            "背景纹理：contours(曲线纹理) / grid(网格) / hatch(斜线底纹) / plain(无)。"
+            "背景纹理：contours(曲线纹理) / grid(网格) / hatch(斜线底纹) / "
+            "dots(点阵，只铺右下角一片) / plain(无)。"
             "只铺在主区留白处，极淡，随明暗自动适配"
         ),
         json_schema_extra={
@@ -209,6 +210,7 @@ class AppearanceConfig(PluginConfigBase):
                     "choice:contours": "曲线纹理",
                     "choice:grid": "网格",
                     "choice:hatch": "斜线底纹",
+                    "choice:dots": "点阵（右下角一片）",
                     "choice:plain": "无",
                 },
                 "en-US": {
@@ -217,6 +219,7 @@ class AppearanceConfig(PluginConfigBase):
                     "choice:contours": "Curved lines",
                     "choice:grid": "Grid",
                     "choice:hatch": "Diagonal hatch",
+                    "choice:dots": "Dot matrix (one corner patch)",
                     "choice:plain": "None",
                 },
             },

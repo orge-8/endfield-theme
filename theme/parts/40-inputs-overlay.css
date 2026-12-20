@@ -107,9 +107,18 @@ html.dark input:focus-visible, html.dark textarea:focus-visible {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+/* 视图切换页签（0.6.1）：设置页顶栏那一组是**整页切换**（general / bots /
+   appearance / security…），算导航，当前段用强调色块。
+   其余 Radix Tabs（外观页内那组选「背景作用于哪个部件」、机器人配置、包详情）
+   保持墨底反白——它们是页内切换，一屏再染黄会超「黄块最多三处」的预算。
+   选值分段（data-dashboard-segmented-control，RadioGroup）**必须**墨底反白：
+   宿主源码注释明写「单选设置使用 radio group 的方向键逻辑，不借用切换页面的
+   tab 语义」，与 skill「选值不用黄」的分类一致。
+   黄底上的字用 --ef-on-accent（恒 #161616），不能用 --ef-ink：深色下 --ef-ink
+   是 #EDEDED，拿它写「黄底取墨」就是白字压黄底（AGENTS.md 坑 #15）。 */
 [data-dashboard-settings-tabs='true'][data-state='active'] {
-  background: var(--ef-ink) !important;
-  color: var(--ef-paper) !important;
+  background: var(--ef-accent) !important;
+  color: var(--ef-on-accent) !important;
   box-shadow: none !important;
 }
 

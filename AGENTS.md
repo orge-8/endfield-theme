@@ -10,7 +10,8 @@ MaiBot WebUI 主题插件（L2 注入式）：往 dashboard 的 `dist/index.html
 |---|---|
 | `plugin.py` | 注入/摘除生命周期、正则清理、字体与 JS 拷进 `dist/fonts/endfield/` |
 | `et_config.py` | 配置模型（六维开关 + 中文 label/choice），`SUPPORTED_CONFIG_VERSION` |
-| `et_variants.py` | 变体取值表、`DEFAULTS`（默认值唯一出处）、preamble 变量生成 |
+| `et_variants.py` | 变体取值表、`DEFAULTS`（默认值唯一出处）；`build_preamble` 懒加载再导出自 `et_preamble.py` |
+| `et_preamble.py` | preamble 变量生成（0.6.3 体积整改从 `et_variants` 搬出，避免单文件超 20 KB 门禁） |
 | `et_stylegate.py` | 官方风格让位门控，`GATE` 是那条 `:not(...)` 串的唯一出处 |
 | `theme/parts/*.css` | 全部部件皮肤，按设计分节拆成 10 个文件（`00-shell` … `70-accent-hover`）；`plugin.load_theme_css()` 按文件名顺序拼接后过门控 |
 | `theme/endfield-fx.js` | 操作反馈层（黄穿、删行补位、toast 兜底、深浅揭幕） |
@@ -37,8 +38,11 @@ MaiBot WebUI 主题插件（L2 注入式）：往 dashboard 的 `dist/index.html
 
 17. **「跟着鼠标走的方块」先找 `[data-modern-glide-highlight]`，别急着改行的背景**。宿主 modern 会在列表/菜单里插一层绝对定位的滑动高亮（`hsl(var(--accent)/0.11)`，深色压 #222 = `#383838`），它是**行的兄弟节点**，只覆盖被悬停元素的**内层**（例：分区菜单 96×18，整行 142×36）。写「行的悬停底色」永远碰不到它。判定方法：`getComputedStyle` 里查不到这个颜色 → 说明不是背景，去菜单容器里找 `data-modern-glide-*`。
 18. **改了没反应，第一步是数节点，不是加规则**。0.5.6 分区菜单那条把属性名写成 `data-config-section-menu`（真名 `-row`），静默失效两轮；单测因为断言里写了同一个错词而照旧绿。凡新增选择器，先在真机 `document.querySelectorAll(选择器).length` 确认 > 0。
+19. **选择器层级多一层就命中 0，单测照样绿**。0.6.3 实测：`.recharts-bar-rectangles > .recharts-bar-rectangle path` 在真机 9 根柱子上命中 **0**（recharts 在容器与柱之间还套一层 `g.recharts-layer`），浅色三条柱图规则从来没生效过——而断言里写的是同一个错误选择器，所以单测一路绿。教训：柱图这类第三方 DOM 的断言要同时锁「真机命中」的 DOM 形状（链是 `path` ← `g.recharts-layer.recharts-bar-rectangle` ← `g.recharts-layer` ← `g.recharts-layer.recharts-bar-rectangles`）；能用变体 token 解决就别写结构化选择器。
+20. **`--board-chart-*` 必须是完整颜色值，不是裸 HSL 三元组**。宿主把 `--board-chart-1` 直接当颜色用（`fill="var(--board-chart-1)"`、`background: var(--board-chart-1)`）；写成 `0.0 0.0% 8.6%` 对 SVG `fill` 不合法，浏览器静默回退成纯黑（真机 computed fill = `rgb(0,0,0)`）。`--color-chart-*` 才是要裸三元组的（宿主用 `hsl(var(--color-chart-N))` 包）。两者格式不能互换。
+21. **`html:not(.dark)` 门控会在深色写得像「漏做」**。深色是另一套完整主题，但**结构件**（编号块、斜线纹带这类与配色无关的）不该缺席；0.6.3 前它们整段只写浅色，深色下 counter 不递增、`::before` 不生成。判断标准：问「这件东西换成反色后还成立吗」，成立就是结构件，两套都写；描边、16%/18% 这类**浓度**才是按底色分档的。
 
-19. **分区下拉的悬停是「整行强调色」，不是细线**。用户 12-02 明确要求整行变黄：行 `background: var(--ef-accent)`，行内 `svg/span/✓` 全部 `--ef-on-accent`（恒 `#161616`，不许 `--ef-ink`）。宿主的 `[data-modern-glide-highlight]` 在这个菜单里恒 `display:none`——它是 96×18 的文字区，留着会在整行黄上盖一块灰、露出半行。
+21. **分区下拉的悬停是「整行强调色」，不是细线**。用户 12-02 明确要求整行变黄：行 `background: var(--ef-accent)`，行内 `svg/span/✓` 全部 `--ef-on-accent`（恒 `#161616`，不许 `--ef-ink`）。宿主的 `[data-modern-glide-highlight]` 在这个菜单里恒 `display:none`——它是 96×18 的文字区，留着会在整行黄上盖一块灰、露出半行。
 
 ## 改完怎么验
 

@@ -83,8 +83,9 @@ button[data-stats-row='true']:is(:hover, :focus-visible) {
 [data-dashboard-progress-indicator='true'] {
   border-radius: 0 !important;
   background: var(--ef-accent) !important;
-  /* 按格跳：240ms 内分 24 档硬切，而非平滑滑动 */
-  transition: transform 240ms steps(24, end) !important;
+  /* 按格跳：220ms 内分 24 档硬切，而非平滑滑动。
+     220ms 对齐 skill motion.md 的 figFill（图形填充）档，0.6.1 由 240ms 改。 */
+  transition: transform 220ms steps(24, end) !important;
 }
 /* 格线要压在黄格**之上**才看得见分格，故用轨道的 ::after 覆盖一层。
    pointer-events:none 保证不影响任何交互。 */
