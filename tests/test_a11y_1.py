@@ -278,7 +278,7 @@ def test_accent_fills_have_edge_in_light():
                 "[data-dashboard-slider-range='true']"):
         assert sel in bars.group(0), f"墨填充规则漏了 {sel}"
     # 状态灯「运行中」恢复亮色（2026-12-16 用户授权）：40-inputs-overlay.css 的原设计
-    # 被本节的墨方块规则压死（两份 !important 抢同一元素，AGENTS.md 坑 #10）。
+    # 被本节的墨方块规则压死（两份 !important 抢同一元素）。
     # 现在 on 取亮色 + 墨边；功能状态灯与实心绿点仍取墨。
     # 反向验证：把 on 改回 `background: var(--ef-ink) !important`，本用例立刻红。
     on_state = re.search(

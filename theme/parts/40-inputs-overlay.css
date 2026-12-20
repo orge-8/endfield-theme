@@ -115,7 +115,7 @@ html.dark input:focus-visible, html.dark textarea:focus-visible {
    宿主源码注释明写「单选设置使用 radio group 的方向键逻辑，不借用切换页面的
    tab 语义」，与 skill「选值不用黄」的分类一致。
    黄底上的字用 --ef-on-accent（恒 #161616），不能用 --ef-ink：深色下 --ef-ink
-   是 #EDEDED，拿它写「黄底取墨」就是白字压黄底（AGENTS.md 坑 #15）。 */
+   是 #EDEDED，拿它写「黄底取墨」就是白字压黄底。 */
 [data-dashboard-settings-tabs='true'][data-state='active'] {
   background: var(--ef-accent) !important;
   color: var(--ef-on-accent) !important;

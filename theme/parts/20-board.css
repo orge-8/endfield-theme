@@ -255,7 +255,7 @@ html.dark [data-observation-hero='running'] {
        不需要一圈黑线（那圈线让它看起来像贴上去的标签）。
      - 黄块不再撑满字高：视觉重量降下来，不再压过同一行的运行时长读数。
    黄底上的字仍用 --ef-on-accent（恒 #161616），不能用 --ef-ink：
-   --ef-ink 在深色是 #EDEDED，拿它写「黄底取墨」就是白字压黄底（AGENTS.md 坑 #15）。
+   --ef-ink 在深色是 #EDEDED，拿它写「黄底取墨」就是白字压黄底。
    只写浅色：深色下 running 本来就是强调色文字，再垫黄底会变成黄字压黄底。
    一页仍只此一处、2 个字（skill：每处不超过 6 个字、不超过标题两行）。 */
 html:not(.dark) [data-observation-hero='running'] {
