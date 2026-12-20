@@ -196,6 +196,19 @@ html:not(.dark) [data-observation-library-empty='true'] {
   from { transform: translateX(-100%); }
   to   { transform: translateX(400%); }
 }
+/* 0.6.4 补全：skill motion.md 清单里剩余的两条入场关键帧。
+   - ef-sweep：三色条扫过（scaleX 0 → 1，原点左，600ms ease）。
+   - ef-stroke：半高荧光笔从左划出（background-size 宽 0% → 100%，保留 55% 高）。
+   看板通电复用上面的 ef-power-on（时长取 skill 的 520ms）；未知进度条
+   复用上面的 ef-indeterminate（1200ms steps(24)）。 */
+@keyframes ef-sweep {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes ef-stroke {
+  from { background-size: 0% 55%; }
+  to   { background-size: 100% 55%; }
+}
 /* 同上，但给「只能画在 background 上」的替换元素（重启遮罩的 SVG 轨道）。
    只移第一层（黄格）的 position，第二层轨道固定在 0 center。
    0% → 100% 对应黄格从最左走到最右（background-size 25%，故行程 0%→100%）。 */
@@ -313,6 +326,7 @@ html:not(.dark) [data-observation-library-empty='true'] {
   table[role='grid'] tbody tr:hover {
     transform: none !important;
     transition: none !important;
+    animation: none !important;
   }
   table[role='grid'] tbody tr > td:first-child::before {
     content: none !important;
@@ -332,6 +346,37 @@ html:not(.dark) [data-observation-library-empty='true'] {
   [data-observation-key='true'] {
     transition: background-color 280ms var(--ef-ease), color 280ms var(--ef-ease);
   }
+  /* ---- 0.6.4 清单补全（挂载即播的入场，calm 档下方逐条压掉）----
+     填充统一用 backwards：播完把 transform/clip-path/background-size 交还
+     常规声明，不压 hover 的 translateX 与编辑态。 */
+  /* ③ 三色条扫过：600ms ease，原点左 */
+  [data-dashboard-main='true'] h1:not(.sr-only):not([class*='150px'])::after {
+    transform-origin: left;
+    animation: ef-sweep 600ms var(--ef-ease) both;
+  }
+  /* ④ 看板模块通电：520ms mech，初始 120ms、每块 100ms；第 4 块起封顶，
+     末块结束 420+520=940ms ≤ sequenceMax 1000ms。排除编辑/拖动态。 */
+  [data-board-grid='true'] > [data-board-module='true']:not([data-editing='true']):not([data-dragging='true']) {
+    animation: ef-power-on 520ms var(--ef-mech) backwards;
+    animation-delay: calc(var(--i, 0) * 100ms + 120ms);
+  }
+  [data-board-grid='true'] > [data-board-module='true']:nth-child(2) { --i: 1; }
+  [data-board-grid='true'] > [data-board-module='true']:nth-child(3) { --i: 2; }
+  [data-board-grid='true'] > [data-board-module='true']:nth-child(n+4) { --i: 3; }
+  /* ⑤ 列表逐行亮起：320ms snap，行间 38ms。
+     只给「挂载时在视口内」的行——endfield-fx.js 在行插入 DOM 的微任务里量一次
+     rect，视口内的打 data-ef-come + --i；视口外的直接显示，滚进来也不播。
+     纯 CSS 分不清视口，之前用 :nth-child(-n+8) 近似（真机反馈：长列表只有前 8 条有）。
+     日历 table[role='grid'] 的行在下面既有规则里被 animation:none 压掉。 */
+  tbody tr[data-ef-come='true'],
+  [data-dashboard-list-item='true'][data-ef-come='true'] {
+    animation: ef-come 320ms var(--ef-snap) backwards;
+    animation-delay: calc(var(--i, 0) * 38ms);
+  }
+  /* ⑦ 「活动」半高荧光笔从左划出：420ms mech，晚 420ms（宽度 0→100%，高 55% 不变） */
+  html:not(.dark) [data-observation-hero='running'] {
+    animation: ef-stroke 420ms var(--ef-mech) 420ms both;
+  }
 }
 /* 动效变体（motion=calm）：去掉「打开页面/打开浮层」的入场，
    保留回应操作（hover/按下/切换）与退出。给整天在用的工具。
@@ -345,7 +390,12 @@ html:not(.dark) [data-observation-library-empty='true'] {
   html[data-ef-motion='calm'] [data-dashboard-toast='true'][data-state='open'],
   html[data-ef-motion='calm'] [role='status'][data-state='open'],
   html[data-ef-motion='calm'] [role='tabpanel'][data-state='active'],
-  html[data-ef-motion='calm'] [data-state='open'][class*='bg-black'] {
+  html[data-ef-motion='calm'] [data-state='open'][class*='bg-black'],
+  html[data-ef-motion='calm'] [data-dashboard-main='true'] h1:not(.sr-only):not([class*='150px'])::after,
+  html[data-ef-motion='calm'] [data-board-grid='true'] > [data-board-module='true'],
+  html[data-ef-motion='calm'] tbody tr,
+  html[data-ef-motion='calm'] [data-dashboard-list-item='true'],
+  html[data-ef-motion='calm'] [data-observation-hero='running'] {
     animation: none !important;
   }
 }

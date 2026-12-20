@@ -105,6 +105,17 @@ button[data-stats-row='true']:is(:hover, :focus-visible) {
 [data-dashboard-progress-indicator='true']:not([style*='translateX']) {
   width: 25% !important;
 }
+/* 0.6.4：同一段黄格真的走起来（skill motion.md「加载中，不知道进度」）。
+   复用 50 文件里已定义、此前无人消费的 ef-indeterminate（-100% → 400%，25% 宽即
+   回到轨内）；步进 24 格用 steps(24)，与进度条按格跳同一档，不匀速滑动。
+   覆盖宿主自带的 1.4s ease-in-out alternate（软曲线呼吸），用 !important 压过。
+   减少动效时整块不生效 → 黄格静止在左侧 25%（仍有「进行中」标记，
+   旁边还有百分比/文案，状态不丢）；calm 档保留（加载类归 calm 例外）。 */
+@media (prefers-reduced-motion: no-preference) {
+  [data-dashboard-progress-indicator='true']:not([style*='translateX']) {
+    animation: ef-indeterminate 1200ms steps(24) infinite !important;
+  }
+}
 [data-dashboard-slider-track='true'], [data-dashboard-slider-range='true'], [data-dashboard-slider-thumb='true'] {
   border-radius: 0 !important;
 }

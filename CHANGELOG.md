@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.6.4 (2026-12-20)
+
+### 动效清单补全（endfield-ui `references/motion.md` 里剩下的 7 项）
+
+对主题做了动效盘点后，只补 skill 清单内**有真实落点**的缺口；乱码落定 / 指针视差 /
+圆盘组装三项保留仓库禁令（`test_stylegate_fx.py` 仍断言不进后台），悬停大数字黄底灌满不做，
+不留决策文档。①–④⑥⑦ 为纯 CSS；⑤ 列表逐行亮起因真机反馈改由 `endfield-fx.js` 判视口（见下）；
+真机钩子先按 dashboard 1.10.9 bundle 核对过
+（`[data-board-module]` 是 `[data-board-grid]` 直接子级、`data-editing/dragging` 写在 section 上、
+`value=null` 的进度指示不写 `style`）。
+
+| # | 动效 | 挂点 | 数值 | 文件 |
+|---|---|---|---|---|
+| ① | 主按钮悬停亮边扫过 | `.dashboard-button--default:hover::after`（仅主按钮、非触屏、`:not(:disabled)`） | `ef-edge` 300ms mech，3px 竖线（`--ef-on-accent`），`z-index:-1` | `10-controls.css` |
+| ② | 按压缩放 | `.dashboard-button:not(.absolute)…:active`（全按钮） | `translateY(1px) scale(0.985)`，100ms（排除宿主 absolute 图标键） | `10-controls.css` |
+| ③ | 标题三色条扫过 | `[data-dashboard-main] h1…::after` | `ef-sweep` 600ms ease，原点左 | `50-texture-motion.css` |
+| ④ | 看板模块通电错峰 | `[data-board-grid] > [data-board-module]`（排除编辑/拖动态） | `ef-power-on` 520ms mech backwards，初始 120ms、每块 100ms，第 4 块起封顶（末块止于 940ms ≤ sequenceMax 1000ms） | `50-texture-motion.css` |
+| ⑤ | 列表逐行亮起 | `tbody tr` / `[data-dashboard-list-item]` **挂载时视口内**的行（`data-ef-come` 标记） | `ef-come` 320ms snap backwards，行间 38ms；视口外直接显示 | `50-texture-motion.css` + `endfield-fx.js` |
+| ⑥ | 未知进度条黄格横走 | 既有静止 25% 宽的 `[data-dashboard-progress-indicator]:not([style*='translateX'])` | `ef-indeterminate` 1200ms `steps(24)` infinite（压过宿主 1.4s 呼吸） | `45-notice-data.css` |
+| ⑦ | 「活动」荧光笔从左划出 | `html:not(.dark) [data-observation-hero='running']` | `ef-stroke` 420ms mech 晚 420ms，`background-size 0% 55% → 100% 55%` | `50-texture-motion.css` |
+
+### calm / 减少动效
+
+- `calm` 档压掉全部「挂载/开页即播」入场：③④⑤⑦ 加进既有 `html[data-ef-motion='calm']` 块
+  （`animation: none !important`）；①悬停亮边、②按下、⑥加载条保留。
+- 所有新入场都写在 `@media (prefers-reduced-motion: no-preference)` 内，减少动效时整段不生效；
+  播放填充统一用 `backwards`，播完把 transform / clip-path / background-size 交还常规声明，
+  不压既有 hover 的 `translateX(6px)`。日历 `table[role='grid']` 行在既有排除规则里补 `animation: none !important`。
+
+### ⑤ 列表逐行亮起：改为只播「挂载时视口内」的行（真机反馈只有前 8 条有）
+
+首版用纯 CSS `:nth-child(-n+8)` 近似「看得见的行」，用户真机截图（每页 20 条语料列表）
+指出「列表出场动效只有前八条有」；用户裁决改为**只播首屏可见行**（推翻本条「不改 fx.js」）：
+
+- CSS：删掉 `:nth-child(-n+8)` 与 7 条 `--i` 规则；改为只认标记
+  `tbody tr[data-ef-come='true'], [data-dashboard-list-item='true'][data-ef-come='true']`
+  （仍 320ms snap backwards、`calc(var(--i, 0) * 38ms)`；日历 `table[role='grid']` 行仍压掉）。
+- `endfield-fx.js` 新增 `markComeRows()`：在 `MutationObserver` 收到新增节点的同一微任务里
+  （尚未绘制，不会先闪一帧）批量量 `getBoundingClientRect()`；视口内且尺寸非零的行
+  按同父容器顺序给 `--i`（`data-ef-come='true'`，第 19 条起封顶 i=17，末条 966ms ≤ 1000ms）；
+  视口外的行不打标记，之后滚进来也直接显示（不做滚动触发入场）。
+  静止条件（calm / reduce / 让位 / no-animations）整段跳过；播完（timeout）摘掉标记与 `--i`。
+  脚本启动时对存量行补判一次；JS 未加载时列表直接显示（无入场）。
+
+### 测试
+
+- 新增 `tests/test_motion_064.py`（9 条）：逐项锁定 ①–⑦ 的挂点/曲线/时长/错峰封顶，
+  calm 名单与「保留项不进 calm」，新规则过门控、声明体不变；⑤ 断言 CSS 按
+  `data-ef-come` 标记且不再有 `nth-child(-n+8)`，fx.js 量视口几何、排除日历行、遵守静止条件。
+
+### 验证
+
+门禁 PASS 3（check_plugin PASS 38 / smoke OK / pytest **162 passed**）；
+`50-texture-motion.css` 19612 B、`endfield-fx.js` 17797 B（均 < 20000 B 单文件门禁）。
+仅本地验证（未部署真机复测）。
+
 ## 0.6.3 (2026-12-20)
 
 ### 统一浅色和深色（用户真机对比截图 + 裁决「就按 B，柱图统一成墨阶」）

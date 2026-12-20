@@ -10,7 +10,19 @@
      切角语法只留给卡片标题条上的小图标键（--ef-cut-action），按钮用
      填充色 + 悬停黄穿表达可点。 */
   clip-path: none;
-  transition: color 100ms var(--ef-ease);
+  /* 按下时下沉 1px、缩 1.5%（skill motion.md 的 press 档，100ms、无曲线）。
+     全按钮共用：transition 写在这里，比宿主 modern 的
+     `transform var(--motion-duration-instant) var(--motion-ease)` 更靠后。
+     只声明 transform，不声明 position / overflow，宿主 absolute 图标键不受影响。 */
+  transition: color 100ms var(--ef-ease), transform 100ms;
+  transform-origin: center;
+}
+/* 按下：只挑「能按的」按钮，且有包裹层尺寸的（去掉宿主 absolute 图标键：
+   给它们加 transform 会在按下瞬间另起包含块，钉在输入框里的 ✕ 会跳位）；
+   把宿主原来的 translateY(var(--motion-tap-y)) scale(var(--motion-tap-scale))
+   （modern = 0px / .975）换成 skill 的 1px / .985。 */
+.dashboard-button:not(.absolute):not(:disabled):not([aria-disabled='true']):active {
+  transform: translateY(1px) scale(0.985) !important;
 }
 /* 主按钮：静止墨底，悬停强调色从左擦入（伪元素 scaleX，机械曲线）。
    底色用 background-color 长写而不是 background 简写：简写在 Chrome 里
@@ -51,6 +63,32 @@
 .dashboard-button--default:hover,
 .dashboard-button--default:focus-visible {
   color: #161616 !important;
+}
+/* 悬停亮边扫过（skill motion.md「亮边扫过」300ms mech，仅主按钮）。
+   做法：::after 是一条 3px 竖线（--ef-on-accent，黄底上的墨色），平时 opacity:0；
+   悬停时由关键帧 ef-edge 从左扫到右（transform:none → translateX(100%)，末 10% 褪掉）。
+   层级必须 z-index:-1：和 ::before 同级、树序在后 → 压在黄层之上、文字之下。
+   写 z-index:0 会重复 0.5.6 的坑（定位伪元素盖住裸文本节点，扫过瞬间字被线穿）。
+   只在「有悬停」的设备上播（触屏没有悬停，主按钮静止黄底，亮边没意义）；
+   只在 :not(:disabled) 上播。calm 档不压它（亮边是「指到才出现」的回应，不是入场）。 */
+.dashboard-button--default::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--ef-on-accent), var(--ef-on-accent)) left / 3px 100% no-repeat;
+  opacity: 0;
+}
+@media (hover: hover) {
+  .dashboard-button--default:not(:disabled):not([aria-disabled='true']):hover::after {
+    animation: ef-edge 300ms var(--ef-mech);
+  }
+}
+@keyframes ef-edge {
+  0% { transform: none; opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
 }
 /* 只有「纯触屏」（无悬停 + 粗指针）才用静止黄底。
    条件是 and (pointer: coarse)：触屏笔记本的触控屏报 hover:none 但主指针是 fine，

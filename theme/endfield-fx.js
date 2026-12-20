@@ -8,6 +8,9 @@
  *                  View Transitions 圆形揭幕，机械曲线，时长按半径算（240–600ms，
  *                  恒定约 3000 像素/秒）。官方侧边栏自带的 500ms
  *                  ease-in-out 软曲线被本层替代（WAAPI 优先级高于 CSS，无法只压曲线）。
+ *   5. comeRows    列表逐行亮起：只给挂载时在视口内的行打标记（data-ef-come + --i），
+ *                  视口外的行直接显示（不做滚动触发入场）。CSS 只认标记，
+ *                  挂载（开页 / 翻页 / 筛选）时由本层在插入 DOM 的微任务里同步判定。
  *
  * 静止条件（任一满足即全部不动）：
  *   - prefers-reduced-motion: reduce
@@ -264,15 +267,98 @@
     });
   }, { capture: true });
 
-  /* ---------- 总观察器：toast / 删行 ---------- */
+  /* ---------- 5. 列表逐行亮起：只给挂载时在视口内的行 ---------- */
+
+  /* skill motion.md：屏幕里看得见的记录行逐行亮起，看不见的不等它、滚到时直接显示。
+     纯 CSS 不知道视口，之前用 :nth-child(-n+8) 近似 → 真机长列表只有前 8 条会亮。
+     现在在行刚插入 DOM 的同一微任务里（尚未绘制，不会先闪一帧）量一次几何：
+       - 视口内且可见尺寸（rect 非零）的行 → data-ef-come + --i，延迟 = --i * 38ms；
+         同一父容器里按可见顺序 0,1,2…；第 19 条起封顶 i=17，
+         末条 17*38 + 320 = 966ms ≤ sequenceMax 1000ms；
+       - 视口外的行不打标记，之后滚进来也是直接显示（不做滚动触发入场）。
+     静止条件（calm / 减少动效 / 让位 / no-animations）整段跳过；
+     CSS 的 calm 规则仍兜底压掉已有标记。播完摘掉标记与 --i，DOM 保持干净。 */
+  var COME_MAX_I = 17;
+
+  function isListRow(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.dataset && el.dataset.dashboardListItem === 'true') return true;
+    if (el.tagName === 'TR') {
+      var p = el.parentNode;
+      if (!p || (p.tagName !== 'TBODY' && p.tagName !== 'TABLE')) return false;
+      var tbl = el.closest && el.closest('table');
+      return !tbl || tbl.getAttribute('role') !== 'grid';
+    }
+    return false;
+  }
+
+  function collectRows(root, out) {
+    if (!root || root.nodeType !== 1) return;
+    if (isListRow(root)) { out.push(root); return; }
+    if (!root.querySelectorAll) return;
+    var list = root.querySelectorAll('tbody tr, [data-dashboard-list-item="true"]');
+    for (var i = 0; i < list.length; i++) {
+      if (isListRow(list[i])) out.push(list[i]);
+    }
+  }
+
+  function markComeRows(roots) {
+    if (still() || !roots || !roots.length) return;
+    var rows = [];
+    for (var r = 0; r < roots.length; r++) collectRows(roots[r], rows);
+    if (!rows.length) return;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    /* 先批量读几何（不写样式，避免逐行强制回流） */
+    var vis = [];
+    var seen = new Set();
+    for (var i = 0; i < rows.length; i++) {
+      var el = rows[i];
+      if (seen.has(el) || el.dataset.efCome === 'true') continue;
+      seen.add(el);
+      var b = el.getBoundingClientRect();
+      if (b.width > 0 && b.height > 0 &&
+          b.bottom > 0 && b.top < vh && b.right > 0 && b.left < vw) {
+        vis.push(el);
+      }
+    }
+    if (!vis.length) return;
+    /* 再批量写：同一父容器内按可见顺序递增 --i */
+    var counts = new Map();
+    var touched = [];
+    var maxI = 0;
+    for (var j = 0; j < vis.length; j++) {
+      var node = vis[j];
+      var parent = node.parentElement;
+      var n = counts.get(parent) || 0;
+      counts.set(parent, n + 1);
+      var idx = Math.min(n, COME_MAX_I);
+      if (idx > maxI) maxI = idx;
+      node.style.setProperty('--i', String(idx));
+      node.dataset.efCome = 'true';
+      touched.push(node);
+    }
+    setTimeout(function () {
+      for (var t = 0; t < touched.length; t++) {
+        var row = touched[t];
+        if (!row.isConnected) continue;
+        row.removeAttribute('data-ef-come');
+        row.style.removeProperty('--i');
+      }
+    }, maxI * 38 + 320 + 80);
+  }
+
+  /* ---------- 总观察器：toast / 删行 / 列表逐行 ---------- */
 
   var bodyMO = new MutationObserver(function (muts) {
+    var addedEls = [];
     for (var i = 0; i < muts.length; i++) {
       var m = muts[i];
       var added = m.addedNodes, removed = m.removedNodes;
       for (var j = 0; j < added.length; j++) {
         var a = added[j];
         if (a.nodeType !== 1 || a.dataset.efGhost === '1') continue;
+        addedEls.push(a);
         if (a.matches && a.matches('[data-dashboard-toast="true"]')) onSaveToast(a);
         else if (a.querySelectorAll) {
           var ts = a.querySelectorAll('[data-dashboard-toast="true"]:not([data-ef-ghost])');
@@ -290,10 +376,13 @@
         }
       }
     }
+    if (addedEls.length) markComeRows(addedEls);
   });
 
   function start() {
     bodyMO.observe(document.body, { childList: true, subtree: true });
+    /* 脚本晚于首屏内容执行时，存量行也补判一次 */
+    markComeRows([document.body]);
   }
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
