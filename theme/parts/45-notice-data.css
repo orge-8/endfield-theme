@@ -16,10 +16,25 @@
   border: 1px solid var(--ef-rule) !important;
   background: var(--ef-panel) !important;
   border-left: 4px solid var(--ef-ink) !important;
+  /* 文字色必须显式压回墨（0.6.5）：宿主报错提示条（.destructive）自带
+     text-destructive-foreground；浅色下它是白色，而这里的底是白板 → 白压白。
+     改成「底色归主题、文字归主题」的成对规则，两种 toast 都读得清。 */
+  color: var(--ef-ink) !important;
 }
 html.dark [data-dashboard-toast='true'], html.dark .toast,
 html.dark [role='status'][data-state] {
   border-left-color: var(--ef-accent) !important;
+}
+/* 提示条底部倒计时进度条（0.6.5）：宿主默认取 primary/70、报错态取
+   destructive/70（红条）。与左竖旗同一颜色语义：浅色墨 / 深色强调色，
+   报错态不再留一条红色（红色只给删除）。 */
+[data-dashboard-toast='true'] [data-dashboard-toast-progress='true'],
+[role='status'][data-state] [data-dashboard-toast-progress='true'] {
+  background: var(--ef-ink) !important;
+}
+html.dark [data-dashboard-toast='true'] [data-dashboard-toast-progress='true'],
+html.dark [role='status'][data-state] [data-dashboard-toast-progress='true'] {
+  background: var(--ef-accent) !important;
 }
 /* 报错提示条不再单独着色。
    宿主把「删除失败」和「保存失败」「学习配置保存失败」等一律标成同一个
@@ -146,6 +161,16 @@ svg.animate-spin {
 }
 html.dark svg.animate-spin {
   color: var(--ef-accent) !important;
+}
+/* 按钮里的转圈跟随按钮文字色（0.6.5）。
+   深色主按钮的底是浅墨 #EDEDED、字是 #191919；上面的通用深色规则把转圈
+   强制成黄 #FFFA00 → 正常态 1.06:1、禁用态（宿主 disabled:opacity-50 合成
+   中灰 #878787）也只有 3.24:1。删除按钮同理（深色底 #FF8A7A）。
+   按钮自己的 color 已按底反色（含悬停、禁用），继承即可在四种组合都读得清：
+   深色主按钮 15.0:1、禁用 50% 合成后 4.7:1、浅色主按钮 18:1。 */
+.dashboard-button svg.animate-spin,
+html.dark .dashboard-button svg.animate-spin {
+  color: inherit !important;
 }
 /* 加载指示 C：重启遮罩的 h-16 w-16 大转圈（restart-overlay.tsx:88/94/100）。
    skill motion.md 明确「正在处理…**不放转圈**」。64px 转圈是整屏最抢眼的元素，

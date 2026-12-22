@@ -131,10 +131,15 @@
 .dashboard-button--ghost:hover {
   background: var(--ef-chip) !important;
 }
-/* 红色只给删除 */
+/* 红色只给删除。浅色删除底 #B3261E 是深红，白字 6.54:1；
+   深色删除底 --ef-danger 是浅鲑红 #FF8A7A，白字只有 2.29:1（字与转圈都糊）→
+   深色改墨字 --ef-on-accent 7.9:1。强制色 / 打印在 75 文件里另有硬编码，不受影响。 */
 .dashboard-button--destructive {
   background: var(--ef-danger) !important;
   color: #FFFFFF !important;
+}
+html.dark .dashboard-button--destructive {
+  color: var(--ef-on-accent) !important;
 }
 /* 键盘焦点可见：2px 墨线（深色主题用强调色） */
 .dashboard-button:focus-visible,

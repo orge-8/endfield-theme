@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.6.5 (2026-12-22)
+
+真机四张截图（浅色报错提示条白字、深色「安装中」圆环、插件管理页升级键）对应的四类修复。
+宿主 DOM 钩子按 `MaiBot-host-1.4.8/dashboard`（1.10.8）源码核对；根因全部是主题接了一半颜色：
+
+| # | 现象 | 根因 | 修复 |
+|---|---|---|---|
+| 1 | 浅色下错误提示条白底、文字全白；右侧竖线+×，左下一条红杠 | `45-notice-data.css` 把 toast 底刷成 `--ef-panel`（浅色白）却没接管字色；宿主 `.destructive` 带 `text-destructive-foreground`，preamble 两套配色都是白色 → 白压白 | toast 基础规则补 `color: var(--ef-ink) !important`；底部进度条（宿主 `bg-destructive/70`）统一成与左竖旗同色：浅色墨 / 深色强调色 |
+| 2 | 深色「安装中」按钮的圆环看不清 | 深色主按钮底是浅墨 `#EDEDED`、字 `#191919`，`html.dark svg.animate-spin { color: accent }` 把 Loader2 染成黄 → 正常态 1.06:1，禁用态（`opacity:.5` 合成 `#878787`）3.24:1 | `.dashboard-button svg.animate-spin` 浅/深都 `color: inherit`（继承按钮文字色）；深主按钮 15.0:1、禁用 50% 合成后 4.7:1 |
+| 3 | 插件管理页升级键「有更新」不明显（右上角只剩灰方块） | 宿主在 `[data-plugin-update-button]` 内渲染 12px `bg-yellow-400 ring-2 ring-background` 角标；§18(a) 状态色清零把 `bg-yellow-*` 刷成 `--ef-chip` | 新增 §18b：角标恢复强调色填充 + 浅色 1px 墨边（保留宿主 2px 纸色挖孔）；同套样式统一市场卡 `[data-plugin-update-ribbon]` 丝带、详情页 `Badge`「可更新」（`border-orange-500 text-orange-500`）与侧栏 `SidebarUpdateButton` 的本体更新点。适配器管理页 `AdapterManagementView` 的中性 outline「可更新」无颜色类 / 无 data 属性，CSS 选不到，按裁决不引入 JS 文本匹配 |
+| 4 | 深色删除按钮 / 深色 `Badge destructive`（不兼容、已禁用等）对比度不足 | `--color-destructive-foreground` 两套都是白，深色 `--ef-danger #FF8A7A` 是浅鲑红 → 白字 2.29:1 | 深色 `--color-destructive-foreground` 改墨（`0.0 0.0% 8.6%`，7.9:1）+ `html.dark .dashboard-button--destructive` 前景改 `--ef-on-accent`；浅色保持白字压 `#B3261E`（6.54:1） |
+
+### 改动文件
+
+- `et_preamble.py`：`color_block` 新增 `danger_fg`（浅色白 / 深色墨）写入 `--color-destructive-foreground`。
+- `theme/parts/10-controls.css`：`html.dark .dashboard-button--destructive { color: var(--ef-on-accent) }`。
+- `theme/parts/45-notice-data.css`：toast `color`、toast 进度条浅/深两规则、按钮内 `svg.animate-spin { color: inherit }`。
+- `theme/parts/60-mobile-fx-audit.css`：新增 §18b 更新提示四条（升级角标 / 市场丝带 / 详情徽章 / 侧栏本体更新点）。
+- `tests/test_fix_065.py` 新增 7 条；`tests/test_css_parts.py` 节号表补 `18b`；版本号/README 同步 `0.6.5`。
+
+### 顺带发现（未改，超出本轮授权范围）
+
+- 主题把侧栏恒定为深色，但 `00-shell.css` 的侧栏 outline / ghost 按钮规则只改了字色与边框色，没改底色：
+  `10-controls.css` 的 `.dashboard-button--outline { background: var(--ef-chip) }` 在浅色主题下是浅灰 `#E4E4E0`，
+  与 `#EDEDED` 字色对比约 1.05:1。侧栏本体更新按钮（outline）一旦出现，浅色下文字基本不可见——待确认是否单开一轮修。
+- `--color-destructive-foreground` 改墨后，浅色下其余引用该 token 的宿主组件（如个别未走 `dashboard-button` 的
+  `bg-destructive text-destructive-foreground` 按钮）仍为白字，不受影响；深色下这些元素也会一并变墨（更好读）。
+
+### 验证
+
+未连真机（本机无 dashboard dist）；按源码 DOM + 颜色对比度 + 单测验证。
+
+| 面 | 程度 | 说明 |
+|---|---|---|
+| 注入闭环 / 门禁 | `verified` | 见下「门禁」行 |
+| 根因（宿主 DOM 钩子） | `verified` | 对照 dashboard 1.10.8 源码：toast.tsx / plugin-config.tsx:2196-2207 / PluginCard.tsx:194 / plugin-detail.tsx:628-630 / SidebarUpdateButton.tsx:77 / AdapterManagementView.tsx:192-195 |
+| 对比度 | `verified` | 单测内 WCAG 断言：白压白 1:1、墨压白 18.1、黄压 `#EDEDED` 1.06、黄压 `#888888` 3.19、墨压 `#FF8A7A` 7.9、白压 `#FF8A7A` 2.29、黄压 `#E4E4E0` 1.15、深色主按钮文字压底 15.0、禁用合成后 4.7 |
+| 真机观感 | `partial` | 未部署真机复测；四张截图对应的元素形态按宿主源码核对 |
+
 ## 0.6.4 (2026-12-20)
 
 ### 动效清单补全（endfield-ui `references/motion.md` 里剩下的 7 项）

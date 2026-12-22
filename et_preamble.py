@@ -63,6 +63,10 @@ def build_preamble(variant: dict) -> str:
         # 一页就有 1268 个黄字（每张卡 4 个数字），与「强调色只做填充」直接冲突。
         # 0.5.6 起深浅两套 primary 都取墨，强调色回到纯填充语义
         # （按钮/开关/进度条/当前导航/徽章）。
+        # 删除语义上的前景色（0.6.5）：浅色删除底是深红 #B3261E，白字 6.54:1；
+        # 深色删除底是浅鲑红 #FF8A7A，白字只有 2.29:1 → 深色改墨字 7.9:1。
+        # 宿主的一切 text-destructive-foreground / Badge destructive 都消费这个 token。
+        danger_fg = "0 0% 100%" if light else hex_to_hsl(INK_LIGHT)
         return (
             f"--color-background:{hex_to_hsl(p['paper'])} !important;"
             f"--color-foreground:{hex_to_hsl(ink)} !important;"
@@ -80,7 +84,7 @@ def build_preamble(variant: dict) -> str:
             f"--color-accent:{hex_to_hsl(p['chip'])} !important;"
             f"--color-accent-foreground:{hex_to_hsl(ink)} !important;"
             f"--color-destructive:{hex_to_hsl(danger)} !important;"
-            f"--color-destructive-foreground:0 0% 100% !important;"
+            f"--color-destructive-foreground:{danger_fg} !important;"
             f"--color-border:{hex_to_hsl(p['rule'])} !important;"
             f"--color-input:{hex_to_hsl(p['rule'])} !important;"
             f"--color-ring:{trace_hsl} !important;"
