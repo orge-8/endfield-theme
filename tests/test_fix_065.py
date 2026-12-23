@@ -99,7 +99,7 @@ def test_dark_destructive_foreground_and_button_use_ink(module):
 # ---------------------------------------------------------------- 3. 升级提示
 
 def test_plugin_update_badge_restored_to_accent():
-    """插件管理页升级键右上角的小方块：强调色填充 + 浅色 1px 墨边，保留宿主挖孔光圈。"""
+    """插件管理页升级键右上角的小方块：纯强调色块，不带任何边 / 挖孔（用户裁决）。"""
     d = _decls()
     blanket_pos = d.index("[class*='bg-yellow-']")
     m = re.search(
@@ -108,30 +108,31 @@ def test_plugin_update_badge_restored_to_accent():
     assert m, "缺升级角标恢复规则"
     assert "background-color: var(--ef-accent) !important" in m.group(1)
     assert "color: var(--ef-on-accent) !important" in m.group(1)
+    assert "box-shadow: none !important" in m.group(1), "宿主的 ring-2 纸色挖孔必须压掉"
+    assert "border" not in m.group(1), "角标不得再带边框"
     assert d.index("[data-plugin-update-button='true'] > span[class*='bg-yellow-']") > blanket_pos, (
         "恢复规则必须写在 §18(a) 状态色清零之后"
     )
-    light = re.search(
-        r"html:not\(\.dark\) \[data-plugin-update-button='true'\] > span\[class\*='bg-yellow-'\]\s*\{([^}]*)\}",
-        d,
-    )
-    assert light and "border: 1px solid var(--ef-ink)" in light.group(1), "浅色下角标缺墨边"
-    assert not re.search(r"html\.dark \[data-plugin-update-button='true'\]", d), "深色黄块已有边，不描墨"
+    # 不得再有浅色墨边 / 深色特判两条例外规则
+    assert not re.search(r"html(?::not\(\.dark\)|\.dark) \[data-plugin-update-button='true'\]", d)
     ratio, _ = _color_tools()
-    assert ratio("#FFFA00", "#E4E4E0") < 1.5, "反面对照失效：无边框的黄角标压浅灰按钮本应没边"
+    # 用户已知悉：浅色下黄块压浅灰按钮边界偏软（约 1.15:1），靠色相与位置辨认
+    assert ratio("#FFFA00", "#E4E4E0") < 1.5
     assert ratio("#161616", "#FFFA00") >= 4.5
     assert ratio("#FFFA00", "#2E2E2E") >= 3
 
 
 def test_market_ribbon_and_detail_badge_unified():
-    """插件市场卡「可更新」丝带 + 详情页「可更新」徽章：与角标同一套黄底墨字。"""
+    """插件市场卡「可更新」丝带 + 详情页「可更新」徽章：同一套纯黄底墨字，不描边。"""
     d = _decls()
     ribbon = re.search(r"span\[data-plugin-update-ribbon='true'\]\s*\{([^}]*)\}", d)
     assert ribbon, "缺市场卡可更新丝带规则"
     assert "background-color: var(--ef-accent) !important" in ribbon.group(1)
     assert "color: var(--ef-on-accent) !important" in ribbon.group(1)
-    ribbon_edge = re.search(r"html:not\(\.dark\) span\[data-plugin-update-ribbon='true'\]\s*\{([^}]*)\}", d)
-    assert ribbon_edge and "inset 0 0 0 1px var(--ef-ink)" in ribbon_edge.group(1)
+    assert "box-shadow: none !important" in ribbon.group(1)
+    assert not re.search(r"html:not\(\.dark\) span\[data-plugin-update-ribbon='true'\]", d), (
+        "丝带不得再有浅色墨边规则"
+    )
 
     badge = re.search(
         r"\[data-dashboard-badge='true'\]\[class\*='border-orange-500'\]\[class\*='text-orange-500'\]\s*\{([^}]*)\}",
@@ -140,17 +141,15 @@ def test_market_ribbon_and_detail_badge_unified():
     assert badge, "缺详情页可更新徽章规则"
     assert "background-color: var(--ef-accent) !important" in badge.group(1)
     assert "color: var(--ef-on-accent) !important" in badge.group(1)
-    assert "border-color: var(--ef-accent) !important" in badge.group(1)
-    badge_edge = re.search(
-        r"html:not\(\.dark\) \[data-dashboard-badge='true'\]\[class\*='border-orange-500'\]"
-        r"\[class\*='text-orange-500'\]\s*\{([^}]*)\}",
-        d,
-    )
-    assert badge_edge and "border-color: var(--ef-ink) !important" in badge_edge.group(1)
+    assert "border-color: var(--ef-accent) !important" in badge.group(1), "边框与底同色 = 无边"
+    assert "var(--ef-ink)" not in badge.group(1)
+    assert not re.search(
+        r"html:not\(\.dark\) \[data-dashboard-badge='true'\]\[class\*='border-orange-500'\]", d
+    ), "徽章不得再有浅色墨边规则"
 
 
 def test_sidebar_self_update_dot_restored():
-    """侧栏「本体可更新」提示点：同一 bg-yellow 根因，恢复强调色 + 墨圈。"""
+    """侧栏「本体可更新」提示点：同一 bg-yellow 根因，纯黄块、无边无圈。"""
     d = _decls()
     m = re.search(
         r"\[data-observation-sidebar='true'\] button > span\[aria-hidden='true'\]\[class\*='bg-yellow-'\]\s*\{([^}]*)\}",
@@ -158,4 +157,70 @@ def test_sidebar_self_update_dot_restored():
     )
     assert m, "缺侧栏本体更新点规则"
     assert "background-color: var(--ef-accent) !important" in m.group(1)
-    assert "border-color: var(--ef-ink) !important" in m.group(1)
+    assert "border: 0 !important" in m.group(1)
+    assert "box-shadow: none !important" in m.group(1)
+
+
+def test_liked_button_is_ink_reversed_and_differs_from_unliked():
+    """已点赞按钮 = 墨底反白；未点赞保持浅灰细线边，两态必须一眼分得出。"""
+    d = _decls()
+    m = re.search(r"\[data-plugin-like-button='true'\]\[data-liked='true'\]\s*\{([^}]*)\}", d)
+    assert m, "缺已点赞按钮规则"
+    body = m.group(1)
+    assert "background: var(--ef-ink) !important" in body
+    assert "color: var(--ef-paper) !important" in body
+    assert "border-color: var(--ef-ink) !important" in body, "形状备份：已点赞把边框一起染墨"
+    kids = re.search(
+        r"\[data-plugin-like-button='true'\]\[data-liked='true'\] svg,\s*"
+        r"\[data-plugin-like-button='true'\]\[data-liked='true'\] span\s*\{([^}]*)\}",
+        d,
+    )
+    assert kids and "color: inherit !important" in kids.group(1), "图标与数字要跟着反色"
+    hover = re.search(
+        r"\[data-plugin-like-button='true'\]\[data-liked='true'\]:hover,\s*"
+        r"\[data-plugin-like-button='true'\]\[data-liked='true'\]:focus-visible\s*\{([^}]*)\}",
+        d,
+    )
+    assert hover and "background: var(--ef-accent) !important" in hover.group(1), (
+        "已点赞态悬停必须仍换成强调色（否则悬停反馈被本文件压死）"
+    )
+    ratio, _ = _color_tools()
+    # 已点赞：纸色压墨（浅 18:1 / 深反过来墨压纸）
+    assert ratio("#F4F4F2", "#161616") >= 4.5
+    assert ratio("#191919", "#EDEDED") >= 4.5
+    # 未点赞：墨压浅灰 chip
+    assert ratio("#161616", "#E4E4E0") >= 4.5
+    # 两态底色本身必须分得出（墨 vs 浅灰）
+    assert ratio("#161616", "#E4E4E0") >= 3
+
+
+def test_liked_button_survives_forced_colors_and_print():
+    """墨底反白在强制色 / 打印下底色会丢：必须补描边并把字翻成系统/纸色。"""
+    from test_flavor_light import _rules  # 与 test_output_faces 同一套规则解析
+
+    rules = _rules(theme_css())
+    liked = "[data-plugin-like-button='true'][data-liked='true']"
+    for ctx, need_color, need_edge in (
+        ("@media (forced-colors: active)", "color: CanvasText !important", "outline: 1px solid CanvasText"),
+        ("@media print", "color: #000 !important", "outline: 1px solid #000"),
+    ):
+        bodies = [b for h, b, c in rules if liked in h and c.startswith(ctx)]
+        assert bodies, f"{ctx} 里漏了已点赞按钮"
+        joined = "\n".join(bodies)
+        assert need_color in joined, f"{ctx} 里已点赞按钮的字色未翻转"
+        assert need_edge in joined, f"{ctx} 里已点赞按钮缺描边备份"
+
+
+def test_sidebar_outline_button_bg_is_constant_dark():
+    """侧栏 outline 按钮的静止底色必须写死：--ef-chip 在浅色主题是浅灰，字会消失。"""
+    d = _decls()
+    m = re.search(
+        r"\[data-observation-sidebar='true'\] \.dashboard-button--outline\s*\{([^}]*)\}", d
+    )
+    assert m, "缺侧栏 outline 按钮底色规则"
+    assert "background: #222222 !important" in m.group(1)
+    assert "var(--ef-chip)" not in m.group(1), "侧栏按钮底色不得跟主题走"
+    ratio, _ = _color_tools()
+    assert ratio("#EDEDED", "#222222") >= 4.5
+    # 反面对照：旧实现浅色主题下 --ef-chip #E4E4E0 压 #EDEDED
+    assert ratio("#EDEDED", "#E4E4E0") < 1.2

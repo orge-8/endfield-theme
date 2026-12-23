@@ -44,6 +44,29 @@ html.dark [data-plugin-market-card='true']:focus-within {
   font-stretch: 112%;
   font-variant-numeric: tabular-nums;
 }
+/* 已点赞 = 墨底反白（0.6.5 用户反馈「已点赞和未点赞看着一样」）。
+   根因：宿主按 isLiked 切 variant（secondary / outline），而 10-controls 把
+   secondary 与 outline 写成同一套（浅灰底 + 细线边 + 墨字），两态完全一样。
+   按「选值 / 页签当前段墨底反白」的既有语法定向覆盖已点赞态，不动全站 secondary 按钮。
+   形状备份：未点赞保留 1px 细线边，已点赞把边框一起染墨（颜色被丢掉时仍分得出）。
+   悬停仍由 10-controls 的强调色接管（两态悬停一致，属回应反馈）。 */
+[data-plugin-like-button='true'][data-liked='true'] {
+  background: var(--ef-ink) !important;
+  color: var(--ef-paper) !important;
+  border-color: var(--ef-ink) !important;
+}
+[data-plugin-like-button='true'][data-liked='true'] svg,
+[data-plugin-like-button='true'][data-liked='true'] span {
+  color: inherit !important;
+}
+/* 已点赞态的悬停 / 焦点：与未点赞态一致换成强调色（否则本文件的定向规则
+   特异性同为 (0,2,0)、且文件顺序在 10-controls 之后，会把悬停反馈压死）。 */
+[data-plugin-like-button='true'][data-liked='true']:hover,
+[data-plugin-like-button='true'][data-liked='true']:focus-visible {
+  background: var(--ef-accent) !important;
+  color: #161616 !important;
+  border-color: var(--ef-ink) !important;
+}
 
 /* ============ 4d. 首页底部输入条 ============ */
 /* 原生 0.875rem 圆角 + 双层投影，这里直角细线 */

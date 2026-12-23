@@ -55,7 +55,8 @@
   [data-observation-key='true'][data-active='true'],
   [data-observation-icon-key='true'][data-active='true'],
   [data-dashboard-nav-item='true'][data-active='true'],
-  [data-mobile-tab='true'][data-active='true'] {
+  [data-mobile-tab='true'][data-active='true'],
+  [data-plugin-like-button='true'][data-liked='true'] {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
@@ -65,6 +66,7 @@
   [data-observation-sidebar='true'] *,
   .dashboard-button--default,
   .dashboard-button--destructive,
+  [data-plugin-like-button='true'][data-liked='true'],
   [role='tab'][data-state='active'],
   [data-dashboard-settings-tabs='true'][data-state='active'],
   [data-observation-period-thumb='true'],
@@ -227,7 +229,8 @@
   [data-observation-key='true'][data-active='true'],
   [data-observation-icon-key='true'][data-active='true'],
   [data-dashboard-nav-item='true'][data-active='true'],
-  [data-mobile-tab='true'][data-active='true'] {
+  [data-mobile-tab='true'][data-active='true'],
+  [data-plugin-like-button='true'][data-liked='true'] {
     outline: 1px solid #000;
     outline-offset: -1px;
   }
@@ -235,6 +238,7 @@
   /* 4) 墨底白字成对翻转：底不印、字照印，不翻就是白底白字整块消失 */
   .dashboard-button--default,
   .dashboard-button--destructive,
+  [data-plugin-like-button='true'][data-liked='true'],
   [role='tab'][data-state='active'],
   [data-dashboard-settings-tabs='true'][data-state='active'],
   [data-observation-period-thumb='true'],

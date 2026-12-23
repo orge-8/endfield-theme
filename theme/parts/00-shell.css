@@ -107,6 +107,14 @@ body {
   color: #EDEDED !important;
   border-color: #353535 !important;
 }
+/* 侧栏 outline 按钮的**静止底色**同样不能跟主题走（0.6.5 真机）：
+   10-controls 的 .dashboard-button--outline 底色取 --ef-chip，浅色主题下是
+   浅灰 #E4E4E0，与 #EDEDED 字色约 1.05:1 → 文字整块消失（侧栏本体更新按钮
+   就是 outline）。命令栏恒深，底色写死成与侧栏输入框一致的 #222222；
+   悬停仍由 10-controls 的强调色接管（同特异性、文件顺序在后）。 */
+[data-observation-sidebar='true'] .dashboard-button--outline {
+  background: #222222 !important;
+}
 /* 侧栏里的 ghost / 轮廓按钮悬停：底色不能跟着主题走。
    浅色主题下 `--ef-chip` 是浅灰 #E4E4E0，压在永远是深色的命令栏上，
    就变成「浅灰方块 + 浅色图标」——真机里会话行右侧那个设置齿轮几乎看不见
