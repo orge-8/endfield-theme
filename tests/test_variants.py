@@ -167,19 +167,34 @@ def test_preamble_paper_variants_differ(module):
 
 
 
-def test_accent_text_tier_registered_but_unused(module):
-    """0.6.1：强调色的「能写字」压暗档登记进 preamble，供将来用。
+def test_accent_text_tier_only_used_by_update_hint_borders(module):
+    """强调色的「能写字 / 画线」压暗档：0.6.1 登记，0.6.5 起只许给更新提示的浅色边框用。
 
+    用户裁决（2026-12-23）：升级提示黄块的边「墨边换成同色相压暗档」。
+    边界仍然很窄——只许出现在 §18b 更新提示的浅色描边规则里，且**不得当文字色**：
+    浅色下带颜色的字一律取墨（0.5.6 真机 1268 个黄字）。
     反向验证：把 ACCENTS 里的 text 档删掉，本用例立刻红。
-    浅色下带颜色的字一律取墨（0.5.6 真机 1268 个黄字），所以这一档
-    **不许有消费者**——CSS 里不得出现 var(--ef-accent-text)。
     """
+    import re
+
     expected = {"yellow": "#747100", "lime": "#4E7A00", "ice": "#007895", "amber": "#966300"}
     for name, text in expected.items():
         pre = module.build_preamble(module.resolve(name, "neutral", "compact"))
         assert f"--ef-accent-text:{text}" in pre, f"{name} 缺文字档"
     css = theme_css()
-    assert "var(--ef-accent-text)" not in css, "文字档登记但不许被消费"
+    uses = re.findall(r"([^{}]+)\{[^}]*var\(--ef-accent-text\)[^}]*\}", css)
+    assert uses, "文字档应有消费者（§18b 更新提示的浅色描边）"
+    for sel in uses:
+        s = sel.strip()
+        assert s.startswith("html:not(.dark)"), f"压暗档只许在浅色用：{s[:80]}"
+        assert (
+            "data-plugin-update-button" in s
+            or "data-plugin-update-ribbon" in s
+            or "border-orange-500" in s
+        ), f"压暗档跑出了更新提示的范围：{s[:80]}"
+    assert not re.search(r"(?<!border-)color:\s*var\(--ef-accent-text\)", css), (
+        "压暗档不得当文字色（border-color 除外）"
+    )
 
 
 def test_progress_blue_registered_but_unused(module):

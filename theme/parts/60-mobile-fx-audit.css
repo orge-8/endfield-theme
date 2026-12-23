@@ -233,40 +233,55 @@ html[data-ef-motion='calm'] [role='status']:has(> .animate-bounce) > .animate-bo
    —— 有更新反而看不出来（真机截图：插件管理页升级键右上角只剩一块灰方块）。
    skill：强调色三种含义之一是「醒目提醒（含 NEW 标）」，且只做填充、上面的字/图标
    用墨（--ef-on-accent）。
-   描边按用户裁决（2026-12-23 真机截图「边框不好看」）**全部去掉**：我加的 1px 墨边、
-   宿主的 2px 纸色挖孔（ring-2）都不留，纯黄块直接压在按钮角 / 图标底边。
-   代价：浅色下黄对浅灰/白底只有约 1.15:1，边界偏软，靠色相与位置辨认。
+   描边按用户两轮裁决定版（2026-12-23 真机截图）：
+   - 首版「1px 墨边 + 宿主 2px 纸色挖孔」三层叠加 → 用户「边框不好看」；
+   - 全去掉后浅色下黄块压浅灰/白底只有约 1.15:1，边界太软 → 用户要求
+     「墨边换成同色相压暗档」。
+   定版：**浅色**用 `--ef-accent-text`（同色相压暗档：黄 #747100 / 青柠 #4E7A00 /
+   冰蓝 #007895 / 琥珀 #966300）描 1px 边——对白 5.1:1、对 chip 4.0:1、
+   对自身填充 2.9~4.6:1；**深色**不加边（黄对深底 12~15:1 本来就有边）。
+   宿主的 2px 纸色挖孔（ring-2）始终压掉，只留这一条同色调的边。
    宿主 DOM 钩子按 dashboard 1.10.8 源码核对；适配器管理页（AdapterManagementView）
    的「可更新」是中性 outline Badge（无颜色类、无 data 属性），CSS 选不到，不在此列。 */
 
 /* 1) 插件管理页升级键右上角的「有更新」角标：
       宿主是 span.bg-yellow-400.ring-2.ring-background（12px，-top-1 -right-1）。
-      box-shadow: none 压掉 ring-2 的纸色挖孔。 */
+      box-shadow: none 压掉 ring-2 的纸色挖孔；浅色补 1px 同色相压暗档边。 */
 [data-plugin-update-button='true'] > span[class*='bg-yellow-'] {
   background-color: var(--ef-accent) !important;
   color: var(--ef-on-accent) !important;
   box-shadow: none !important;
 }
+html:not(.dark) [data-plugin-update-button='true'] > span[class*='bg-yellow-'] {
+  border: 1px solid var(--ef-accent-text);
+}
 
-/* 2) 插件市场卡片图标底边的「可更新」丝带（宿主 bg-orange-600 text-white） */
+/* 2) 插件市场卡片图标底边的「可更新」丝带（宿主 bg-orange-600 text-white）：
+      无边框元素，用 inset 描边（不动布局）。 */
 span[data-plugin-update-ribbon='true'] {
   background-color: var(--ef-accent) !important;
   color: var(--ef-on-accent) !important;
   box-shadow: none !important;
 }
+html:not(.dark) span[data-plugin-update-ribbon='true'] {
+  box-shadow: inset 0 0 0 1px var(--ef-accent-text) !important;
+}
 
 /* 3) 插件详情页的「可更新」徽章（Badge outline + border-orange-500 text-orange-500）。
       同页「兼容模式」是 border-orange-500! bg-orange-500! text-white!，不含
       text-orange-500，不会被误选中；直接使用 text-orange-500 的其他元素只有星标图标。
-      边框染成与底同色 → 等于没有边（保留 1px 布局，不改宿主盒模型）。 */
+      徽章自带 1px 边框：深色染成与底同色（等于无边），浅色染成压暗档。 */
 [data-dashboard-badge='true'][class*='border-orange-500'][class*='text-orange-500'] {
   background-color: var(--ef-accent) !important;
   color: var(--ef-on-accent) !important;
   border-color: var(--ef-accent) !important;
 }
+html:not(.dark) [data-dashboard-badge='true'][class*='border-orange-500'][class*='text-orange-500'] {
+  border-color: var(--ef-accent-text) !important;
+}
 
 /* 4) 侧栏「MaiBot 本体可更新」提示点（SidebarUpdateButton 的 span.bg-yellow-400）：
-      与上面三处同一套——纯黄块，宿主的 border-background 纸色圈也去掉。 */
+      侧栏两套配色恒深 = 永远处于「深色已有边」的情形，不加边，宿主纸色圈也去掉。 */
 [data-observation-sidebar='true'] button > span[aria-hidden='true'][class*='bg-yellow-'] {
   background-color: var(--ef-accent) !important;
   border: 0 !important;

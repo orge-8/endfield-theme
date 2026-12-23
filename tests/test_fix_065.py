@@ -99,7 +99,7 @@ def test_dark_destructive_foreground_and_button_use_ink(module):
 # ---------------------------------------------------------------- 3. 升级提示
 
 def test_plugin_update_badge_restored_to_accent():
-    """插件管理页升级键右上角的小方块：纯强调色块，不带任何边 / 挖孔（用户裁决）。"""
+    """插件管理页升级键右上角的小方块：强调色填充 + 浅色 1px 同色相压暗档边，无纸色挖孔。"""
     d = _decls()
     blanket_pos = d.index("[class*='bg-yellow-']")
     m = re.search(
@@ -109,30 +109,38 @@ def test_plugin_update_badge_restored_to_accent():
     assert "background-color: var(--ef-accent) !important" in m.group(1)
     assert "color: var(--ef-on-accent) !important" in m.group(1)
     assert "box-shadow: none !important" in m.group(1), "宿主的 ring-2 纸色挖孔必须压掉"
-    assert "border" not in m.group(1), "角标不得再带边框"
     assert d.index("[data-plugin-update-button='true'] > span[class*='bg-yellow-']") > blanket_pos, (
         "恢复规则必须写在 §18(a) 状态色清零之后"
     )
-    # 不得再有浅色墨边 / 深色特判两条例外规则
-    assert not re.search(r"html(?::not\(\.dark\)|\.dark) \[data-plugin-update-button='true'\]", d)
+    light = re.search(
+        r"html:not\(\.dark\) \[data-plugin-update-button='true'\] > span\[class\*='bg-yellow-'\]\s*\{([^}]*)\}",
+        d,
+    )
+    assert light, "浅色下角标缺同色相压暗档边"
+    assert "border: 1px solid var(--ef-accent-text)" in light.group(1)
+    assert "var(--ef-ink)" not in light.group(1), "用户已否决黑框：不得再用墨边"
+    # 深色不加边（黄对深底已有边）
+    assert not re.search(r"html\.dark \[data-plugin-update-button='true'\]", d)
     ratio, _ = _color_tools()
-    # 用户已知悉：浅色下黄块压浅灰按钮边界偏软（约 1.15:1），靠色相与位置辨认
-    assert ratio("#FFFA00", "#E4E4E0") < 1.5
+    # 压暗档边 vs 白板 / 浅灰按钮 / 自身填充（黄档 5.1 / 4.0 / 4.6）
+    assert ratio("#747100", "#FFFFFF") >= 4.5
+    assert ratio("#747100", "#E4E4E0") >= 3
+    assert ratio("#747100", "#FFFA00") >= 3
     assert ratio("#161616", "#FFFA00") >= 4.5
     assert ratio("#FFFA00", "#2E2E2E") >= 3
 
 
 def test_market_ribbon_and_detail_badge_unified():
-    """插件市场卡「可更新」丝带 + 详情页「可更新」徽章：同一套纯黄底墨字，不描边。"""
+    """插件市场卡「可更新」丝带 + 详情页「可更新」徽章：同一套黄底墨字 + 浅色压暗档边。"""
     d = _decls()
     ribbon = re.search(r"span\[data-plugin-update-ribbon='true'\]\s*\{([^}]*)\}", d)
     assert ribbon, "缺市场卡可更新丝带规则"
     assert "background-color: var(--ef-accent) !important" in ribbon.group(1)
     assert "color: var(--ef-on-accent) !important" in ribbon.group(1)
-    assert "box-shadow: none !important" in ribbon.group(1)
-    assert not re.search(r"html:not\(\.dark\) span\[data-plugin-update-ribbon='true'\]", d), (
-        "丝带不得再有浅色墨边规则"
-    )
+    ribbon_edge = re.search(r"html:not\(\.dark\) span\[data-plugin-update-ribbon='true'\]\s*\{([^}]*)\}", d)
+    assert ribbon_edge, "丝带浅色缺压暗档边"
+    assert "inset 0 0 0 1px var(--ef-accent-text)" in ribbon_edge.group(1)
+    assert "var(--ef-ink)" not in ribbon_edge.group(1)
 
     badge = re.search(
         r"\[data-dashboard-badge='true'\]\[class\*='border-orange-500'\]\[class\*='text-orange-500'\]\s*\{([^}]*)\}",
@@ -141,11 +149,15 @@ def test_market_ribbon_and_detail_badge_unified():
     assert badge, "缺详情页可更新徽章规则"
     assert "background-color: var(--ef-accent) !important" in badge.group(1)
     assert "color: var(--ef-on-accent) !important" in badge.group(1)
-    assert "border-color: var(--ef-accent) !important" in badge.group(1), "边框与底同色 = 无边"
-    assert "var(--ef-ink)" not in badge.group(1)
-    assert not re.search(
-        r"html:not\(\.dark\) \[data-dashboard-badge='true'\]\[class\*='border-orange-500'\]", d
-    ), "徽章不得再有浅色墨边规则"
+    assert "border-color: var(--ef-accent) !important" in badge.group(1), "深色边框与底同色 = 无边"
+    badge_edge = re.search(
+        r"html:not\(\.dark\) \[data-dashboard-badge='true'\]\[class\*='border-orange-500'\]"
+        r"\[class\*='text-orange-500'\]\s*\{([^}]*)\}",
+        d,
+    )
+    assert badge_edge, "徽章浅色缺压暗档边"
+    assert "border-color: var(--ef-accent-text) !important" in badge_edge.group(1)
+    assert "var(--ef-ink)" not in badge_edge.group(1)
 
 
 def test_sidebar_self_update_dot_restored():
