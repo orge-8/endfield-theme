@@ -27,6 +27,27 @@
     background-image: none !important;
   }
 
+  /* 1b) 部件级装饰纹理（26 / 26b 节，0.6.6）：纯丝印贴花，强制色下整块摘掉。
+     T13 按 skill 原始规格放大并增两处大件（拖放区四角 L、空看板点阵）。
+     名单与 85-textures 26i plain 名单同步（14 锚点）。 */
+  [data-auth-page='true']::before,
+  [data-auth-page='true']::after,
+  [data-auth-page='true'] [data-dashboard-card='true']::after,
+  [data-dashboard-card-header='true']::after,
+  [data-dashboard-section-panel='true'] > [data-section-part='header']::after,
+  [data-observation-brand-vent='true']::after,
+  [data-observation-head-spacer='true']::after,
+  [data-form-section-heading='true']::after,
+  [data-dashboard-card='true']::after,
+  [data-observation-empty='true']::after,
+  [data-observation-board-empty='true']::after,
+  [data-observation-board-empty='true']::before,
+  [data-dashboard-file-dropzone='true']::before,
+  [data-observation-library-empty='true']::after {
+    content: none !important;
+    background-image: none !important;
+  }
+
   /* 2) 靠填充成其为「一块」的件：底色被系统接管，补一条内描边（outline 不占布局） */
   .dashboard-button--default,
   .dashboard-button--destructive,
@@ -189,6 +210,24 @@
   /* 2) 质感不打印：等高线整块去掉，斜线纹退成几何 */
   [data-observation-shell='true']::before {
     display: none !important;
+  }
+  /* 部件级装饰纹理（26 / 26b 节，0.6.6）：纯贴花不上纸，整块摘掉（T13 名单 14 锚点） */
+  [data-auth-page='true']::before,
+  [data-auth-page='true']::after,
+  [data-auth-page='true'] [data-dashboard-card='true']::after,
+  [data-dashboard-card-header='true']::after,
+  [data-dashboard-section-panel='true'] > [data-section-part='header']::after,
+  [data-observation-brand-vent='true']::after,
+  [data-observation-head-spacer='true']::after,
+  [data-form-section-heading='true']::after,
+  [data-dashboard-card='true']::after,
+  [data-observation-empty='true']::after,
+  [data-observation-board-empty='true']::after,
+  [data-observation-board-empty='true']::before,
+  [data-dashboard-file-dropzone='true']::before,
+  [data-observation-library-empty='true']::after {
+    content: none !important;
+    background-image: none !important;
   }
   [data-board-module-label='true']::after,
   [data-dashboard-progress='true'],

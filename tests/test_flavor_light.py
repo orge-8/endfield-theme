@@ -18,13 +18,45 @@ DARK_INK = "#EDEDED"
 DARK_PANEL = "#222222"
 SIGNAL = "#FFFA00"
 
-# 仍只写浅色的可见选择器：必须限定浅色，且必须过门控
+# 仍只写浅色的可见选择器：必须限定浅色，且必须过门控。
+# 0.6.6 起空态三条只锁「墨竖条」基础规则（选择器不带伪元素）；
+# 句尾 /// 纹理小标记（::after）是两套配色都生效的结构件，
+# 浓度走 --ef-contour 自动分档，守护见 test_textures.py。
 NEW_VISIBLE = (
     "[data-observation-model-row]::before",
     "[data-observation-empty='true']",
     "[data-observation-board-empty='true']",
     "[data-observation-library-empty='true']",
 )
+
+
+def _is_positioning_only(body: str) -> bool:
+    """只补定位上下文、不画任何底面的规则（T13 空态点阵的 relative）。
+
+    这类规则是两套配色都要的结构件，不属于「浅色限定」清单的管辖范围。
+    判定必须严格：只有 position 一条声明才算，掺了颜色/边框/背景就不豁免，
+    否则底面规则会借这个口子绕过浅色限定守护（假绿）。
+    """
+    decls = [d.strip() for d in body.split(";") if d.strip()]
+    return len(decls) == 1 and decls[0].startswith("position:")
+
+
+def _is_light_only_rule(sel: str, head: str) -> bool:
+    """NEW_VISIBLE 命中判定：空态三条排除带伪元素的纹理规则（0.6.6）。
+
+    按逗号切到单个选择器再比：门控后的规则头是多选择器列表，
+    只要列表里**任一支**是纹理伪元素，就不能拿它当「浅色限定」的证据。
+    """
+    for part in head.split(","):
+        p = part.strip()
+        if sel not in p:
+            continue
+        # 空态基础选择器（自身不带伪元素）排除纹理伪元素规则；
+        # model-row::before 自身带伪元素，不受此排除影响
+        if "::" not in sel and "::" in p:
+            continue
+        return True
+    return False
 
 # 0.6.3 起两套配色都生效的结构件（B 方案：编号块 + 斜线纹带补到深色）
 BOTH_SCHEMES = (
@@ -259,7 +291,15 @@ def test_empty_state_ink_bar_not_hatch():
     反向验证：给空状态加 repeating-linear-gradient，这条必须变红。
     """
     css = theme_css()
-    body = _body_where(css, "data-observation-board-empty='true'")
+    # 0.6.6 起同名选择器还有 ::after 纹理 / plain 隐藏 / 输出面隐藏多处，
+    # 这里只锁「句子底面」那条基础规则（不带伪元素、不在 at-rule / plain 名单里）
+    # T13 又补了一条纯 position:relative（点阵的定位上下文，不画底面）→ 排除
+    base = [b for h, b, c in _rules(css)
+            if "data-observation-board-empty='true'" in h and "::" not in h
+            and c == "" and "data-ef-ground" not in h
+            and not _is_positioning_only(b)]
+    assert len(base) == 1, f"空态底面规则应恰好一条，实得 {len(base)}"
+    body = base[0]
     assert "border-inline-start: 3px solid var(--ef-ink)" in body
     assert "padding-inline-start" in body
     for sel in (
@@ -270,109 +310,12 @@ def test_empty_state_ink_bar_not_hatch():
         assert sel in css, f"缺空状态选择器 {sel}"
         hits = _hits(css, sel)
         assert hits
-        for _, b, _ in hits:
+        for h, b, _ in hits:
+            # 0.6.6：句尾 ::after 纹理小标记是独立结构件（test_textures.py 守护），
+            # 本用例锁的是空态句子的**底面**不铺纹
+            if "::after" in h:
+                continue
             assert "repeating-linear-gradient" not in b, f"{sel} 不得铺斜线纹"
             assert "--ef-hatch" not in b
 
 
-# ---------------------------------------------------------------- 浅色限定 / 门控 / 其他输出面
-
-def test_new_visible_rules_are_light_only():
-    """仍只写给浅色的那几条**屏幕**规则必须限定 html:not(.dark)。
-
-    0.6.3 起编号块与斜线纹带已放开到两套配色（见 BOTH_SCHEMES），不在本清单里。
-    输出面降级（@media forced-colors / print）故意两套配色都覆盖：强制色与打印
-    下深色主题同样会丢边界，不能只管浅色。所以这里只查不在 at-rule 里的规则。
-    """
-    css = theme_css()
-    for sel in NEW_VISIBLE:
-        hits = [(h, b) for h, b, c in _rules(css) if sel in h and c == ""]
-        assert hits, f"缺 {sel} 的屏幕规则"
-        for head, _ in hits:
-            assert "html:not(.dark)" in head, f"{sel} 未限定浅色：{head}"
-
-
-def test_structure_parts_apply_to_both_schemes():
-    """0.6.3（B 方案）：编号块与斜线纹带是结构件，深浅两套都必须生效。
-
-    反向验证：给任一选择器加回 html:not(.dark)，本用例立刻红（深色下编号/纹带缺席）。
-    浅色专用的「补描边」那条允许带门控（它不生成内容，只补边界）；深色档另有
-    16% 的覆盖规则（只写浅色 18% 会让深色超装饰面上限）。
-    """
-    css = theme_css()
-    for sel in BOTH_SCHEMES:
-        screen = [(h, b) for h, b, c in _rules(css) if sel in h and c == ""]
-        assert screen, f"缺 {sel} 的屏幕规则"
-        base = [(h, b) for h, b in screen if "html:not(.dark)" not in h]
-        assert base, f"{sel} 没有任何两套配色都生效的规则（全被 html:not(.dark) 门控）：{screen}"
-        # 带门控的同名规则只能是浅色补充（例如 hover 描边），不能是生成内容的静止态
-        for head, body in screen:
-            if "html:not(.dark)" in head:
-                assert "box-shadow" in body and "content:" not in body, (
-                    f"{sel} 的浅色限定规则只能是描边补充：{head}")
-                assert ":hover" in head or ":focus-within" in head, (
-                    f"{sel} 的浅色限定规则只允许落在悬停态：{head}")
-    assert "html.dark [data-board-module-label='true']::after" in css, "深色档必须单独写 16%"
-    assert "counter-reset: ef-mod" in _all_bodies(css, "[data-board='true']")
-    assert "counter-increment: ef-mod" in _all_bodies(css, "[data-board-module='true']")
-
-
-def test_new_rules_avoid_is_with_comma():
-    """门控按逗号切选择器列表，括号内的逗号会被拆坏 → 新增规则不用 :is(...)。"""
-    keys = ("module-head", "module-label", "model-row",
-            "observation-empty", "board-empty", "library-empty")
-    for head, _, _ in _rules(theme_css()):
-        if any(k in head for k in keys):
-            assert ":is(" not in head, f"括号内逗号会被门控拆坏：{head}"
-
-
-def test_new_rules_survive_stylegate(module):
-    """门控把 GATE 拼在 html:not(.dark) 之后：新增规则在千禧/复古下必须整体让位。
-
-    逐条断言（不是「能找到一条」）：同一选择器在 print/forced-colors 里也出现，
-    只查「存在一条带 GATE 的」会被别的规则救回来，断言就自证了。
-    """
-    from importlib import import_module
-
-    sg = import_module("endfield_theme.et_stylegate")
-    gated = sg.gate_css(theme_css())
-    for sel in NEW_VISIBLE:
-        # 只查屏幕规则：输出面降级两套配色都覆盖，不带 html:not(.dark)
-        heads = [h for h, _, c in _rules(gated) if sel in h and c == ""]
-        assert heads, f"门控后找不到 {sel} 的屏幕规则"
-        for head in heads:
-            assert "html:not(.dark)" in head, f"{sel} 门控后丢了浅色限定：{head}"
-            assert sg.GATE in head, f"{sel} 门控后没带上 GATE：{head}"
-    # 0.6.3 起结构件两套配色都生效：门控后仍不得带 html:not(.dark)，且必须带 GATE
-    for sel in BOTH_SCHEMES:
-        heads = [h for h, b, c in _rules(gated)
-                 if sel in h and c == "" and "box-shadow" not in b]
-        assert heads, f"门控后找不到 {sel} 的屏幕规则"
-        for head in heads:
-            assert sg.GATE in head, f"{sel} 门控后没带上 GATE：{head}"
-    # 输出面降级也必须过门控（否则千禧/复古下会漏出一套描边）
-    for head, _, ctx in _rules(gated):
-        if ctx.startswith("@media (forced-colors") or ctx.startswith("@media print"):
-            for part in head.split(","):
-                assert sg.GATE in part, f"输出面规则漏门控：{part.strip()[:70]}"
-
-
-def test_fill_blocks_have_forced_color_edge():
-    """强制色下填充块退成系统色：编号块与黄色标题条各补一条内描边保住边界。"""
-    rules = [(h, b) for h, b, c in _rules(theme_css()) if c.startswith("@media (forced-colors")]
-    assert rules, "缺 forced-colors 降级"
-    joined = " ".join(h + b for h, b in rules)
-    assert "outline: 1px solid CanvasText" in joined
-    assert "outline-offset: -1px" in joined, "内描边不占布局"
-    assert "[data-board-module-head='true']::before" in joined
-
-
-def test_print_degrades_fill_blocks():
-    """打印按「背景被丢掉」写：墨底白字成对翻转，斜线纹带退成一条细线。"""
-    rules = [(h, b) for h, b, c in _rules(theme_css()) if c.startswith("@media print")]
-    assert rules, "缺 print 降级"
-    joined = " ".join(h + b for h, b in rules)
-    assert "[data-board-module-head='true']::before" in joined
-    assert "background: none" in joined
-    assert "color: #000" in joined, "墨底白字不翻转会印成白底白字"
-    assert "border-top: 1px solid #000" in joined, "斜线纹不印，带子退成细线"

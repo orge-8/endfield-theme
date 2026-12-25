@@ -1,5 +1,144 @@
 # Changelog
 
+## 0.6.6 (2026-12-25)
+
+部件级装饰纹理：单色丝印小件落到真实锚点（决策记录 `docs/decisions-textures.md` T1–T12，
+拷打三轮用户逐条裁决；skill `endfield-ui` 收录 14 件中经宿主 DOM 勘察收 6 砍 8）。
+**纯 CSS 伪元素 + 多层背景，不插 DOM、不新增颜色 token、不新增配置维度。**
+真机首轮反馈「多处重叠、落点不够多」→ T11 第二轮：锚点全部按 1.5.0 源码逐点数过，
+**装饰一律落 padding 留白带、不落内容区**；撤 2 处死锚点、扩 3 处真空白。
+真机第三轮反馈「**十字删除，增加装饰性纹理的地方不够多**」→ T12：看板模块十字
+**整件删除**（不再迁位），再扩 2 处源码取证的真空白（SectionPanel 头、侧栏铭牌散热缝）。
+真机第四轮反馈「**看不出来增加了哪里**」+ 裁定「**按照 skill 做**」→ T13：
+**几何全部改回 `endfield-ui` skill 的 `.ef-tex-*` 原始规格**。根因是尺寸不是浓度——
+skill 件 2.4~10rem（38~160px），而 T11/T12 为守「只落 padding 留白带」这条**自创约束**
+把件缩到 0.5~0.75rem（8~12px），差 5~20 倍。本轮推翻该约束：**按 skill 取尺寸，
+落点仍不压控件**（小件 0.8rem + 0.2rem 偏移 = 1rem 正好抵宿主 `p-4` 边界），
+大件只放源码证明有足量留白的锚点，并再扩 2 处大件落点。锚点 12 → **14**。
+
+| 件 | 锚点 | 说明 |
+|---|---|---|
+| 四角 L 角标（**2.4rem**）+ 左缘十字（0.8rem）+ 右上条码（**6×1.4rem**，16px 循环，无数字）+ **右缘竖虚线（1px×12rem）** | 登录页 `[data-auth-page]::before` | **T13 全部照 skill `.ef-tex-corner` / `.ef-tex-barcode` / `.ef-tex-vdash` 原始尺寸**；多层 linear/repeating-linear-gradient 一次画完；窄屏（<720px）只保四角 L 且收 1.2rem |
+| 点阵块（**6×4rem**，12px 点距）+ 左缘斜线块（**6×4rem**，-45° 4px/1px） | 登录页 `::after` | **T13 照 skill `.ef-tex-matrix` / `.ef-tex-hatch`**（原 3rem / 1.75rem 见方真机看不见）；双层 mask 收口只铺一角；窄屏整块去掉 |
+| 折边横线（右端下折 **0.8rem**） | 登录卡片 `[data-dashboard-card]::after` | **T13 照 skill `.ef-tex-rule --k`**；画在卡片下缘外侧 -1.25rem（26g 末尾统一定义，登录卡不画右下角 ///） |
+| **四角 L 定位框（2.4rem）** | **文件拖放区 `[data-dashboard-file-dropzone]::before`** | **T13 新增①**：`management.css:180` 自带 `relative` + 2px 虚线边，picker `min-height:9rem` / `padding:1.25rem` / 内容居中（`:194`）→ 四角真留白，是本轮唯一装得下 skill 大件的部件。真机可达 `DataTransferWorkspace:215`（导入 .zip）。**已选文件时右上有移除键**（`:226` top/right .25rem）→ `:has([data-file-part='remove'])` 摘掉右上两条，**宽窄屏各一条**（只写宽屏会被窄屏规则覆盖回来压键，本轮实测抓到并修掉） |
+| **底部点阵块（6rem 宽 × 2rem 高）** | **空看板 `[data-observation-board-empty]::before`** | **T13 新增②**：`ObservationHome:876` 空态是 Board 内唯一子件，`observation.css:602` `margin:auto` / `padding:3rem 1rem` → 句子下方 3rem 纯留白。走 `::before`（`::after` 已被行内 /// 占用），**高按实测收 2rem**（skill 默认 4rem 会顶到句子基线，本轮唯一收档项）；主题自补 `relative` |
+| `///` 标记组（**0.8rem**） | 页面级卡片头 `[data-dashboard-card-header]::after` | **T13 照 skill `.ef-tex-slashes` 0.8rem**（原 0.5rem = 8px 真机看不见）：0.8rem 件 + 0.2rem 偏移 = 1rem，正好抵宿主 `p-4` 留白带边界，仍不进内容区；推翻 T10.4「钉右上角」——源码 18/70 处卡头带右端控件会被压。**10 条排除**：对话框 / 浮层 / 表单卡 / 可点折叠头（`[data-state]`）/ 市场卡 / `text-center` / `py-1.5` / `pb-2` / 整词 `p-3` / `sm:p-3`（内距不足留白装不下） |
+| `///` 标记 | 公共窗口头 `[data-dashboard-section-panel] > [data-section-part='header']::after` | **T12 扩面①**（接替已删的看板十字）：`management.tsx:41` 头恒 `p-4`、全站无一传 `headerClassName`，leading/heading/actions 全在内容区 → **T13 改 skill 0.8rem 件 + 0.2rem 偏移 = 1rem** 抵留白边界；真机 3 处调用点（数据导出/导入、适配器组、组件展厅）。**≤1023.98px 顶距归零**（`mobile.css:397` 改 `padding:0 .25rem .625rem .875rem` + 外框解散）→ 整条不画 |
+| 散热缝（3px 实 / 5px 空，靠右 2rem） | 侧栏铭牌 `[data-observation-brand-vent]::after` | **T12 扩面②**：宿主原生 `flex:1` 空白带（`observation.css:153`，modern 下 `--obs-vent-color` 未定义 = transparent），0.6.x 曾整件 `display:none`（`00-shell:136`）→ 用同特异性 `display:block !important` 靠文件顺序恢复。**恒深命令栏例外**：`--ef-contour` 浅色档是墨压纸（`#161616` 压 `#161616` = 1.000:1 隐形）→ 改用侧栏既有字色 `#EDEDED 16%` ≈ **1.543:1**，同墨阶不新增 token。**每个宽屏页面常驻**；窄屏不渲染侧栏（`ObservationLayout:209` `isDesktop`）、折叠态 vent 节点不存在（`ObservationSidebar:739`）→ 天然无，无需降级 |
+| `///` 行内小标记（**1.2×0.8rem**） | 三处空态句尾 `::after` | T13 放大（原 0.75×0.625rem）；左墨条规则（§14）不动，行内渐变不占布局 |
+| 条码（**6×1.4rem**，无数字） | 首页页眉 `[data-observation-head-spacer]::after` | T11 扩面①：`flex:1` 空 span 是真机最宽纯空白带；**T13 照 skill 尺寸**（原 2.25×0.75rem）；窄容器（≤56rem）spacer 归零 → 整条不画 |
+| `///` 标记（**1.6×0.8rem** 双组） | 分组标题 `[data-form-section-heading]::after` | T11 扩面②：flex 末位项靠右；真机可达 6 处全在公共设置页且无一传 action → 右端真空白；折叠头/对话框/浮层/表单卡/任务编辑器排除 |
+| `///` 标记（**0.8rem**） | 卡片右下角 `[data-dashboard-card]:has(> content/footer)::after` | T11 扩面③：原 `:has(+footer)` 方案真机仅 3 处，改钉 Card 本体（131 处）；**T13 改 skill 0.8rem + 0.2rem 偏移**；右下留白由 content/footer 的 bottom padding ≥1rem 保证；整词 `p-0`/`p-1`/`p-3`/`sm:p-3`/`py-3` 等 9 条排除 |
+
+**T11 撤两处**（源码证明不存在或无空白）：统计页非嵌入页眉条码（StatisticsPage 唯一调用点
+logs.tsx:1301 恒传 embedded，页眉永不渲染 = 死代码）；看板刻线右端纹段（BoardRule 全站 6 处
+line 之后全部紧跟控件/长文本）。
+
+**T12 撤一处（用户裁决「十字删除」）**：看板模块十字 `[data-board-module]::after` **整件删除**。
+T11 曾把它从 screen（内容区，压读数）迁到 module 的 padding 留白带，但看板本身已有通电条
+（`::before`）、编号块、标题斜线纹带三件结构装饰，再加贴花是叠加而非补白 → 本轮看板件零装饰，
+落点由 SectionPanel 头与侧栏散热缝补。锚点总数 11 → **12**（撤 1 增 2）。
+
+**T13 几何改回 skill 规格 + 再扩两处大件**：登录页四角 L 1.5→**2.4rem**、条码 3×1.1→**6×1.4rem**
+（24px→16px 循环）、点阵 3rem 见方→**6×4rem**、斜线块 1.75→**6×4rem**、折边线下折 0.5→**0.8rem**，
+并**新增右缘竖虚线 1px×12rem**（skill `.ef-tex-vdash`，此前完全没有）；卡头/SectionPanel 头/卡片右下角
+/// 一律 0.5~0.75→**0.8rem**（偏移 0.25→0.2rem，合计仍 1rem 抵 `p-4` 边界）；空态句尾 →**1.2×0.8rem**、
+分组标题 →**1.6×0.8rem**、页眉条码 →**6×1.4rem**。侧栏散热缝**不动**（本就是宿主原生几何）。
+新增落点：文件拖放区四角 L（2.4rem）、空看板底部点阵（6×2rem）。锚点 12 → **14**。
+**推翻 T11 自创约束**「装饰只落 padding 留白带」——它解决了重叠却把件缩到看不见；
+新口径是「按 skill 取尺寸，落点仍不压控件」。浓度带 1.06~1.60 是 skill 契约，本轮不动。
+
+### 契约与开关
+
+- 单色复用 `--ef-contour`（浅 18% / 深 16%）：装饰对比度 12 组（三纸色 × 深浅 × paper/panel）
+  验算 1.442~1.590 全落 1.06~1.60；深色 16% 在 neutral/warm chip 底 1.606/1.600 越界 →
+  **纹理不落 chip 底面**（全部锚点底面本就是 paper/panel），反面对照入守护用例。
+- **唯一字面色例外（T12）**：侧栏散热缝在恒深命令栏 `#161616` 上，`--ef-contour` 浅色档
+  1.000:1 隐形 → 用侧栏既有字色 `#EDEDED 16%`（1.543:1）。守护用例钉死「只此一个锚点、
+  只此一个色值、浓度必须 16%」，并补反面对照（18% → 1.666 超上限；浅色墨压命令栏 <1.06）。
+- `ground='plain'` 时整组隐藏（T5：选「无底纹」的人也不要角上贴花），其余四态常开；
+  不新增 `[appearance]` 配置项。
+- 全部静态无动画、`pointer-events:none`、无圆角/切角、不编数据（无 counter/attr 内容）；
+  forced-colors 与 print 两段整块 `content:none`（含 flex 占位，75-output-faces 名单同步）。
+- stylegate 逐分支门控（含 plain 隐藏与窄屏段）；选择器不用带逗号的 `:is(...)`。
+
+### 宿主基线与版本区间
+
+- 锚点按 **MaiBot 1.5.0 / dashboard 1.10.12** 官方源码逐一复核（真机已是 1.5.0，用户告知）：
+  auth.tsx:282/296、card.tsx:23/66、board.tsx:108/146、ObservationHome.tsx:876/1133、
+  ObservationConversations.tsx:303/307、DynamicConfigForm.tsx:145、plugin-config.tsx:640。
+- **声明区间放宽到覆盖当前官方基线**（T14，用户裁定，推翻 T7「区间不动」）：
+  **host 1.4.2~1.5.99 / sdk 2.23.0~2.24.99**。官方渠道实测（2026-12-25）：
+  MaiBot 最新 **v1.5.0**（2026-12-20 发布）、SDK 最新 **2.24.0**（PyPI），
+  devkit venv 本地 SDK 也是 **2.24.0** —— 原声明 max 1.4.99 / 2.23.99 虽已是
+  `xx.xx.99` 形式，但**盖不住这两个基线**，真机与测试环境都落在区间外。
+- 放宽前的问题是「不拒载但有警告」：加载探针实测（devkit loader_probe + 1.5.0 源码）
+  host 超区间走 `is_compatible_host_upgrade` 兼容窗口 → 兼容模式加载 + 警告；
+  SDK 超区间同样警告放行。**放宽后两者都落进声明区间，不再触发兼容模式警告。**
+- 上限取 `xx.xx.99` 形式：插件中心机械校验只禁**前两段**为 99/999，第三位放开，
+  故 `1.5.99` / `2.24.99` 合规（`validate_manifest.cjs`；`sdk` 节市场根本不校验）。
+- 测试环境边界：devkit venv **SDK 2.24.0**（现已在声明区间内），测试结论以此为界。
+
+### 改动文件
+
+- `theme/parts/85-textures.css` 新增（§26，26a–26j，**15307 B**）：T11 重写 + T12 撤十字/扩两处
+  + **T13 几何全部改回 skill 规格**；源码取证长名单移交决策记录，CSS 只留几何依据。
+- `theme/parts/86-textures-marks.css` **新增（§26b，6853 B）**：T13 大件（26k 拖放区四角 L、
+  26l 空看板点阵）与窄屏收档。按 skill 放大后 85 单文件涨到 21795 B 超 20 KB 门禁，
+  精简注释仍不够 → 按仓库既有做法拆分节，两文件均在门禁内。
+- `theme/parts/75-output-faces.css` 强制色/打印两段同步 **14 锚点**隐藏名单（与 26i plain 名单一致）。
+- 装饰守护 **26 条**按功能拆三份（提交体积门禁 ≤20000 B/文件，不跳钩子）：
+  `test_textures.py` 7 条（契约与浓度、plain/撤销，9400 B）、
+  `test_textures_anchors.py` 10 条（各锚点几何与排除名单，18816 B）、
+  `test_textures_skill.py` 9 条（skill 大件 + 窄屏/门控/输出面/体积，12467 B）；
+  共享锚点清单与 skill 常量收进 `tests/_tex_common.py`（4177 B，显式 `__all__`
+  ——星号导入默认不带下划线开头的名字，`_rules`/`_tex_source`/`_tex_rules` 必须列出）。
+  `test_flavor_light.py` 同因超限（22006 B）拆出 `test_flavor_gates.py`
+  （浅色限定/门控/输出面 6 条，7308 B），原文件留 12 条画法用例（15308 B）。
+- 三份纹理守护覆盖内容（浓度/对比度 12 组 + 命令栏 1 组 + 三组反面对照、
+  静态惰性、plain 隐藏逐锚点、10 条卡头排除、整词 `[class~=]` 选择器
+  （`[class*='p-3']` 误伤 `gap-3` 反面对照）、**十字整件已删不得回潮且通电条必须还在**、
+  **SectionPanel 头 skill 尺寸 + ≤1023.98px 隐藏**、**散热缝 display 恢复 + 恒深浓度例外**、
+  **T13 新增：登录页各件 skill 尺寸逐项钉死（含 12rem 竖虚线与 16px 条码循环）、
+  拖放区四角框 2.4rem + 已选文件让位宽窄屏各一条、空看板点阵走 ::before 且不抢行内 ///、
+  窄屏大件收 1.2rem**；原「落 padding 带」两条重写为「用 skill 尺寸且不越界」；
+  体积门禁改查两个分件）；
+  `tests/test_flavor_light.py` 空态断言改为只锁底面规则（`_is_light_only_rule` 排除纹理伪元素，
+  **T13 再加 `_is_positioning_only`**：纯 `position` 一条声明才豁免，掺颜色/边框/背景不豁免，
+  避免底面规则借口子绕过浅色限定守护）；
+  `tests/test_css_parts.py` 节号表补 `26`/`26b`，完整性断言改查续篇节头。
+- 版本号三处同步 `0.6.6`（`_manifest.json` / `et_config.py` / README 配置表；
+  `plugin.py` 经 `SUPPORTED_CONFIG_VERSION` 自动跟随）；README 故障排查表更新
+  dashboard 基线表述并新增「贴花消失」条目（plain / 窄屏 / 输出面为有意行为）。
+- `docs/decisions-textures.md` 决策记录 **T1–T13**（T12 含 SectionPanel/vent 源码取证表、
+  恒深底浓度验算表、覆盖面账；并修订 T11「未采用候选」里对 SectionPanel 的误判——
+  当时只看 body 没看 header；**T13 含 skill 原始规格 vs 旧实现的倍数差对照表、
+  推翻自创约束的说明、逐件新几何表、两处新落点源码取证表、未采用 skill 件的理由**）；
+  `docs/_preview/_calc_tex_contrast.py` 对比度验算脚本保留。
+  手搓预览页生成器与临时截图已作废删除（T11：用户改为自己装真机看）。
+
+### 验证
+
+- 按 1.5.0 源码 DOM 逐点复核 + 加载探针 + 对比度验算 + **26 条**守护用例。
+- **T13 反向验证 11 处全部按预期变红**，改完逐字节还原核对通过：登录四角 L 退回 1.5rem /
+  登录条码退回 3rem / 卡头 /// 退回 0.5rem / SectionPanel 头退回 0.5rem / 页眉条码退回 2.25rem /
+  拖放区大件退回 1rem / 空看板点阵退回 3rem / 删窄屏「已选文件让位」/ print 名单漏拖放区 /
+  forced-colors 名单漏空看板点阵 / plain 名单漏两件。
+  （T12 的 7 处反向验证见上一段历史记录，同样全部变红后还原。）
+- **拆分后复验**：全量 pytest 仍 **198 passed**（用例一条没丢、没跳）；在新文件布局下
+  重抽 7 处反向验证（登录四角横线 / 登录条码宽 / 右缘竖虚线 / 卡头 /// / 页眉条码 /
+  空看板点阵 / print 名单漏拖放区）**全部变红**，确认拆分没把守护变成假绿。
+- **名单一致性实测**：14 锚点在生成态 / plain / forced-colors / print **四处各 14/14 无缺**。
+- **`check_plugin.py --plugin endfield-theme`：PASS 38 / WARN 1 / FAIL 0**
+  （WARN 为「未发现组件装饰器」，纯注入式主题无组件，历轮同）；**pytest 198 passed**。
+- ⚠️ **统一门禁入口 `gate.sh endfield-theme` 本轮未跑完**：执行被环境安全策略拦截
+  （`NotADirectoryError` + 拦截提示），按规则不重试、不绕道。结构自检与全量 pytest 已
+  分别单独跑过并全绿，但**门禁入口的 PASS 3 未取得**，如实记录，不当作已验证；
+  下次会话需补跑一次。
+- 观感由用户自装真机裁决（T11–T13，覆盖 T8 的预览截图方案）；如仍有重叠/覆盖面问题，
+  按「先读源码再改」流程处理。git 尚未 commit（HEAD `09a425c` = 0.6.5），等真机点头后提交。
+
 ## 0.6.5 (2026-12-22 ~ 12-23)
 
 真机截图（浅色报错提示条白字、深色「安装中」圆环、插件管理页升级键、侧栏按钮、黄块边框、点赞按钮）

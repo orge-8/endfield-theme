@@ -1,0 +1,321 @@
+/* ============ 26. 部件级装饰纹理（0.6.6） ============ */
+/* 几何一律照 endfield-ui skill 的 .ef-tex-* 原始规格（T13）：角标 2.4rem、
+   条码 6×1.4rem、点阵/斜线块 6×4rem、折边线 10×0.8rem、竖虚线 12rem、
+   小标记 0.8rem。决策与源码取证见 docs/decisions-textures.md（T1–T13）。
+   契约：纯 CSS 伪元素/多层背景，不插 DOM；静态无动画；单色走 --ef-contour
+   （浅 18% / 深 16%；恒深命令栏例外 #EDEDED 16%）；对比度 1.06~1.60；
+   ground=plain 整组隐藏；条码不配数字；forced-colors / print 整块隐藏。
+   门控按逗号切选择器列表 → 本文件禁用带逗号的 :is(...)。 */
+
+/* ---- 26a. 登录页：整屏丝印（唯一大留白页面） ---- */
+/* auth-page 自带 relative isolate overflow-hidden（auth.tsx:282/296）。
+   ::before = 四角 L(2.4rem) + 左缘十字 + 右上条码(6×1.4rem) + 右缘竖虚线(12rem)；
+   ::after = 右下点阵(6×4rem) + 左缘斜线块(6×4rem)。
+   卡片 max-w-md=28rem 居中，720px 视口下卡左缘 136px > 左缘件右界 118px。 */
+[data-auth-page='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    /* 左上 L（skill --s:2.4rem） */
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) 1.5rem 1.5rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 1.5rem 1.5rem / 1px 2.4rem no-repeat,
+    /* 右上 L */
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) right 1.5rem top 1.5rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 1.5rem top 1.5rem / 1px 2.4rem no-repeat,
+    /* 左下 L */
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) left 1.5rem bottom 1.5rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 1.5rem bottom 1.5rem / 1px 2.4rem no-repeat,
+    /* 右下 L */
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) right 1.5rem bottom 1.5rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 1.5rem bottom 1.5rem / 1px 2.4rem no-repeat,
+    /* 左缘中部十字定位符（skill .ef-tex-corner.is-cross，0.8rem 正交） */
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) left 1.5rem top 50% / 0.8rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 1.875rem top calc(50% - 0.4rem) / 1px 0.8rem no-repeat,
+    /* 右上角条码（skill --w:6rem --h:1.4rem，16px 循环宽窄竖条，不配数字） */
+    repeating-linear-gradient(90deg,
+      var(--ef-contour) 0 2px, transparent 2px 4px,
+      var(--ef-contour) 4px 5px, transparent 5px 8px,
+      var(--ef-contour) 8px 11px, transparent 11px 12px,
+      var(--ef-contour) 12px 13px, transparent 13px 16px)
+    right 4.5rem top 1.5rem / 6rem 1.4rem no-repeat,
+    /* 右缘竖向虚线导引（skill --h:12rem，4px 实 / 6px 空） */
+    repeating-linear-gradient(to bottom,
+      var(--ef-contour) 0 4px, transparent 4px 10px)
+    right 2.25rem top 6rem / 1px 12rem no-repeat;
+}
+[data-auth-page='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    /* 右下点阵块（skill --w:6rem --h:4rem，12px 点距）：
+       与 ground=dots 的角落片不冲突，一个在主区背景层一个在部件层 */
+    radial-gradient(var(--ef-contour) 1.2px, transparent 1.4px)
+    right 4.5rem bottom 3rem / 12px 12px repeat,
+    /* 左缘斜线块（skill .ef-tex-hatch --w:6rem --h:4rem，-45° 4px/1px） */
+    repeating-linear-gradient(-45deg,
+      transparent 0 4px,
+      var(--ef-contour) 4px 5px)
+    left 1.5rem bottom 7rem / 6rem 4rem no-repeat;
+  /* 点阵是 repeat 层，必须用 mask 收成 6×4rem 一块，不铺满整屏 */
+  -webkit-mask:
+    linear-gradient(#000, #000) right 4.5rem bottom 3rem / 6rem 4rem no-repeat,
+    linear-gradient(#000, #000) left 1.5rem bottom 7rem / 6rem 4rem no-repeat;
+  mask:
+    linear-gradient(#000, #000) right 4.5rem bottom 3rem / 6rem 4rem no-repeat,
+    linear-gradient(#000, #000) left 1.5rem bottom 7rem / 6rem 4rem no-repeat;
+}
+/* 登录卡片底部折边横线见 26g 末尾：Card ::after 全站只有一处定义，
+   登录卡在那里按 skill .ef-tex-rule 几何覆盖，避免两处维护同一伪元素。 */
+
+/* ---- 26b. 卡片头右上角：/// 标记组（skill .ef-tex-slashes 0.8rem） ---- */
+/* T13 改按 skill 原始尺寸：0.8rem 见方 + right/top 0.2rem = 1rem，
+   正好压在宿主默认 p-4(1rem) 留白带边界上（card.tsx:23 p-4 sm:p-5）。
+   T11 的「0.5rem 收缩件」是用户「看不出来」的根因，已废。
+   横排卡头的右端控件在内容区（padding 之内），仍与件隔开；
+   内距 <1rem 的卡头一律排除（源码 21 处非默认内距，名单见 T11）。
+   主题自补 relative：卡头内 absolute 子元素都自带 relative 父容器。 */
+[data-dashboard-card-header='true'] {
+  position: relative;
+}
+[data-dashboard-card-header='true']::after {
+  content: '';
+  position: absolute;
+  right: 0.2rem;
+  top: 0.2rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg,
+    transparent 0 3px,
+    var(--ef-contour) 3px 4px,
+    transparent 4px 6px,
+    var(--ef-contour) 6px 7px,
+    transparent 7px 9px,
+    var(--ef-contour) 9px 10px,
+    transparent 10px 12px);
+}
+/* 三类排除：容器级（T6 四类）/ 状态级（可点折叠头 data-state）/
+   内距不足与居中提示卡（源码 21 处非默认内距，逐处名单见 T11）。 */
+[data-dashboard-dialog-content='true'] [data-dashboard-card-header='true']::after,
+[data-dashboard-floating-content='true'] [data-dashboard-card-header='true']::after,
+[data-config-field-path] [data-dashboard-card-header='true']::after,
+[data-dashboard-card-header='true'][data-state]::after,
+[data-plugin-market-card='true'] [data-dashboard-card-header='true']::after,
+[data-dashboard-card-header='true'][class~='text-center']::after,
+[data-dashboard-card-header='true'][class*='py-1.5']::after,
+[data-dashboard-card-header='true'][class~='pb-2']::after,
+[data-dashboard-card-header='true'][class~='p-3']::after,
+[data-dashboard-card-header='true'][class~='sm:p-3']::after {
+  content: none;
+}
+
+/* ---- 26c. 公共窗口头右端：/// 标记（skill 0.8rem，同 26b） ---- */
+/* management.tsx:41 header 恒 p-4（全站无一传 headerClassName），heading/actions
+   都在内容区。窄屏 mobile.css:397 顶距归零 → 整条不画。取证见 T12。 */
+[data-dashboard-section-panel='true'] > [data-section-part='header'] {
+  position: relative;
+}
+[data-dashboard-section-panel='true'] > [data-section-part='header']::after {
+  content: '';
+  position: absolute;
+  right: 0.2rem;
+  top: 0.2rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg,
+    transparent 0 3px,
+    var(--ef-contour) 3px 4px,
+    transparent 4px 6px,
+    var(--ef-contour) 6px 7px,
+    transparent 7px 9px,
+    var(--ef-contour) 9px 10px,
+    transparent 10px 12px);
+}
+@media (max-width: 1023.98px) {
+  [data-dashboard-section-panel='true'] > [data-section-part='header']::after {
+    content: none;
+  }
+}
+
+/* ---- 26d. 空态句尾：/// 行内小标记 ---- */
+/* 空态是 <p> 文本，左墨条规则（50-texture-motion §14）不动；
+   ::after 行内渐变画在句尾，不占布局、不与墨条抢位。 */
+[data-observation-empty='true']::after,
+[data-observation-board-empty='true']::after,
+[data-observation-library-empty='true']::after {
+  content: '';
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.8rem;
+  margin-inline-start: 0.5rem;
+  vertical-align: baseline;
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg,
+    transparent 0 3px,
+    var(--ef-contour) 3px 4px,
+    transparent 4px 6px,
+    var(--ef-contour) 6px 7px,
+    transparent 7px 9px,
+    var(--ef-contour) 9px 10px,
+    transparent 10px 12px);
+}
+
+/* ---- 26e. 首页页眉空白带：条码（skill 6×1.4rem） ---- */
+/* head-spacer 是 flex:1 空 span（observation.css:615），资讯条不伸长 →
+   宽屏剩余空间全归它，真机最宽的纯空白带。≤56rem 容器页眉换行、spacer
+   归零 → 整条不画（observation.css:1270）。取证见 T11。 */
+[data-observation-head-spacer='true'] {
+  position: relative;
+}
+[data-observation-head-spacer='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6rem;
+  height: 1.4rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg,
+    var(--ef-contour) 0 2px, transparent 2px 4px,
+    var(--ef-contour) 4px 5px, transparent 5px 8px,
+    var(--ef-contour) 8px 11px, transparent 11px 12px,
+    var(--ef-contour) 12px 13px, transparent 13px 16px);
+}
+@container observation-home (max-width: 56rem) {
+  [data-observation-head-spacer='true']::after {
+    content: none;
+  }
+}
+
+/* ---- 26f. 分组标题右端：/// 标记（skill 0.8rem 高，双组宽） ---- */
+/* form-section.tsx:26 heading = h3 + action，flex justify-between。真机可达
+   6 处全在 /config/bot?mode=common 且无一传 action → 右端真空白。
+   FoldSection 的 heading 是整行可点的 button（右端有折叠箭头）→ 排除。
+   flex 末位项 + margin-inline-start:auto 天然靠右。取证见 T11。 */
+[data-form-section-heading='true']::after {
+  content: '';
+  flex: 0 0 auto;
+  align-self: center;
+  width: 1.6rem;
+  height: 0.8rem;
+  margin-inline-start: auto;
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg,
+    transparent 0 3px,
+    var(--ef-contour) 3px 4px,
+    transparent 4px 6px,
+    var(--ef-contour) 6px 7px,
+    transparent 7px 9px,
+    var(--ef-contour) 9px 10px,
+    transparent 10px 12px);
+}
+[data-form-section-heading='true'][data-fold-trigger]::after,
+[data-dashboard-dialog-content='true'] [data-form-section-heading='true']::after,
+[data-dashboard-floating-content='true'] [data-form-section-heading='true']::after,
+[data-config-field-path] [data-form-section-heading='true']::after,
+[data-task-editor] [data-form-section-heading='true']::after {
+  content: none;
+}
+
+/* ---- 26g. 卡片右下角：/// 标记（skill 0.8rem，钉 Card 本体 131 处） ---- */
+/* 右下留白由 CardContent/CardFooter 的 p-4 保证（81 处无一 pb-0/p-0，
+   全站无负边距变体）。只给有内容区/脚的卡画。排除按源码精算：Card 整词 p-0、
+   末位子 content 内距 <1rem 的 6 处（用 :has(> content[class~=]) 钉死，
+   不用类名子串）、登录卡、T6 四类 + 市场卡。逐处名单见 T11。
+   Card 默认无 position，主题自补 relative（卡内 absolute 件都自带父容器）。 */
+[data-dashboard-card='true']:has(> [data-dashboard-card-content='true']),
+[data-dashboard-card='true']:has(> [data-dashboard-card-footer='true']) {
+  position: relative;
+}
+[data-dashboard-card='true']:has(> [data-dashboard-card-content='true'])::after,
+[data-dashboard-card='true']:has(> [data-dashboard-card-footer='true'])::after {
+  content: '';
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.2rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  pointer-events: none;
+  background: repeating-linear-gradient(-45deg,
+    transparent 0 3px,
+    var(--ef-contour) 3px 4px,
+    transparent 4px 6px,
+    var(--ef-contour) 6px 7px,
+    transparent 7px 9px,
+    var(--ef-contour) 9px 10px,
+    transparent 10px 12px);
+}
+[data-dashboard-dialog-content='true'] [data-dashboard-card='true']::after,
+[data-dashboard-floating-content='true'] [data-dashboard-card='true']::after,
+[data-config-field-path] [data-dashboard-card='true']::after,
+[data-plugin-market-card='true']::after,
+[data-dashboard-card='true'][class~='p-0']::after,
+[data-dashboard-card='true']:has(> [data-dashboard-card-content='true'][class~='p-1'])::after,
+[data-dashboard-card='true']:has(> [data-dashboard-card-content='true'][class~='p-3'])::after,
+[data-dashboard-card='true']:has(> [data-dashboard-card-content='true'][class~='sm:p-3'])::after,
+[data-dashboard-card='true']:has(> [data-dashboard-card-content='true'][class*='py-3'])::after {
+  content: none;
+}
+/* 登录卡折边横线（26a）优先：同特异性靠源码顺序取胜，登录卡不画右下角 ///。
+   这里显式恢复 content 与 26a 的几何，避免被上面的容器级排除摘掉。 */
+[data-auth-page='true'] [data-dashboard-card='true']::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: -1.25rem;
+  width: auto;
+  height: 0.8rem;
+  background:
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) 0 0 / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0 top 0 / 1px 0.8rem no-repeat;
+}
+
+/* ---- 26h. 侧栏铭牌散热缝（沿用宿主原生 3px-8px 几何） ---- */
+/* vent 是 flex:1 原生空白带（observation.css:153），modern 下 --obs-vent-color
+   未定义 = transparent。00-shell:136 曾 display:none → 同特异性 !important
+   靠文件顺序在后恢复。浓度例外：--ef-contour 是墨压纸方向，浅墨压恒深
+   命令栏 #161616 = 1.000:1 隐形 → 用侧栏字色 #EDEDED 16%（≈1.543:1）。
+   窄屏不渲染侧栏、折叠态无 vent 节点 → 无需降级。取证见 T12。 */
+[data-observation-brand-vent='true'] {
+  display: block !important;
+  position: relative;
+}
+[data-observation-brand-vent='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, #EDEDED 16%, transparent) 0 3px,
+    transparent 3px 8px) right center / 2rem 100% no-repeat;
+}
+
+/* ---- 26i. ground=plain：整组隐藏（T5） ---- */
+html[data-ef-ground='plain'] [data-auth-page='true']::before,
+html[data-ef-ground='plain'] [data-auth-page='true']::after,
+html[data-ef-ground='plain'] [data-auth-page='true'] [data-dashboard-card='true']::after,
+html[data-ef-ground='plain'] [data-dashboard-card-header='true']::after,
+html[data-ef-ground='plain'] [data-dashboard-section-panel='true'] > [data-section-part='header']::after,
+html[data-ef-ground='plain'] [data-observation-brand-vent='true']::after,
+html[data-ef-ground='plain'] [data-observation-head-spacer='true']::after,
+html[data-ef-ground='plain'] [data-form-section-heading='true']::after,
+html[data-ef-ground='plain'] [data-dashboard-card='true']::after,
+html[data-ef-ground='plain'] [data-observation-empty='true']::after,
+html[data-ef-ground='plain'] [data-observation-board-empty='true']::after,
+html[data-ef-ground='plain'] [data-observation-board-empty='true']::before,
+html[data-ef-ground='plain'] [data-dashboard-file-dropzone='true']::before,
+html[data-ef-ground='plain'] [data-observation-library-empty='true']::after {
+  content: none;
+}
+

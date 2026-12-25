@@ -12,3 +12,9 @@ data/
 
 # 编码助手手册只留本地，不推远端（2026-12-20 约定）
 AGENTS.md
+
+# 开发过程文档与预览验算脚本只留本地（2026-12-20 约定）
+docs/decisions-*
+docs/experiments-*
+docs/architecture-*
+docs/_preview/

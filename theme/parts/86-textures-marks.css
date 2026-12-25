@@ -1,0 +1,97 @@
+/* ============ 26b. 装饰纹理·大件与窄屏降级（0.6.6） ============ */
+/* 26 节续篇：skill 量级大件（拖放区四角 L、空看板点阵）与窄屏收档。
+   拆出只因单文件 20KB 门禁；契约/浓度/门控与 85-textures.css 完全一致。
+   plain 隐藏名单在 85 节 26i（特异性高于本节，顺序无关）。 */
+
+/* ---- 26k. 文件拖放区：四角 L 定位框（skill .ef-tex-corner 2.4rem，T13 新增） ---- */
+/* dropzone 自带 relative（management.css:181），picker min-height:9rem /
+   padding:1.25rem / 内容居中（:194）→ 四角纯留白，摆得下 2.4rem 大件。
+   真机可达 DataTransferWorkspace:215（导入 .zip）。已选文件时右上有移除键
+   （:226 top/right .25rem）→ :has(remove) 摘掉右上两条。取证见 T13。 */
+[data-dashboard-file-dropzone='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) 0.625rem 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 0.625rem 0.625rem / 1px 2.4rem no-repeat,
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.625rem top 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.625rem top 0.625rem / 1px 2.4rem no-repeat,
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) left 0.625rem bottom 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 0.625rem bottom 0.625rem / 1px 2.4rem no-repeat,
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.625rem bottom 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.625rem bottom 0.625rem / 1px 2.4rem no-repeat;
+}
+/* 已选文件：右上让位给移除键，只留三角 */
+[data-dashboard-file-dropzone='true']:has([data-file-part='remove'])::before {
+  background:
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) 0.625rem 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 0.625rem 0.625rem / 1px 2.4rem no-repeat,
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) left 0.625rem bottom 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 0.625rem bottom 0.625rem / 1px 2.4rem no-repeat,
+    linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.625rem bottom 0.625rem / 2.4rem 1px no-repeat,
+    linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.625rem bottom 0.625rem / 1px 2.4rem no-repeat;
+}
+
+/* ---- 26l. 空看板：底部点阵块（skill .ef-tex-matrix 6rem 宽，T13 新增） ---- */
+/* 空态 <p> 是 Board 内唯一子件，observation.css:602 margin:auto /
+   padding:3rem 1rem → 下方 3rem 纯留白。高收 2rem（4rem 会顶到句子基线）。
+   ::after 已被 26d 行内 /// 占用 → 点阵走 ::before。取证见 T13。 */
+[data-observation-board-empty='true'] {
+  position: relative;
+}
+[data-observation-board-empty='true']::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.375rem;
+  width: 6rem;
+  height: 2rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(var(--ef-contour) 1.2px, transparent 1.4px) 0 0 / 12px 12px;
+}
+
+/* ---- 26j. 窄屏：登录页丝印收小 ---- */
+/* ≤719px 视口宽不足 45rem，卡片 28rem 居中后左右各余 ~8rem，
+   skill 大件（6rem 块 + 1.5rem 偏移 = 7.5rem）会贴到卡缘 → 四角 L 收到
+   1.2rem（skill 件的半档），其余整块去掉。 */
+@media (max-width: 719px) {
+  [data-auth-page='true']::before {
+    background:
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) 0.75rem 0.75rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 0.75rem 0.75rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.75rem top 0.75rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.75rem top 0.75rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) left 0.75rem bottom 0.75rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 0.75rem bottom 0.75rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.75rem bottom 0.75rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.75rem bottom 0.75rem / 1px 1.2rem no-repeat;
+  }
+  /* 窄屏去掉条码/十字/竖虚线/点阵/斜线块：留白不够，只保四角 L */
+  [data-auth-page='true']::after {
+    content: none;
+  }
+  /* 拖放区窄屏四角 L 收半档；右上让位移除键（同 26k，两条路径都要让） */
+  [data-dashboard-file-dropzone='true']::before {
+    background:
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) 0.375rem 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 0.375rem 0.375rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.375rem top 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.375rem top 0.375rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) left 0.375rem bottom 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 0.375rem bottom 0.375rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.375rem bottom 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.375rem bottom 0.375rem / 1px 1.2rem no-repeat;
+  }
+  [data-dashboard-file-dropzone='true']:has([data-file-part='remove'])::before {
+    background:
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) 0.375rem 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) 0.375rem 0.375rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) left 0.375rem bottom 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) left 0.375rem bottom 0.375rem / 1px 1.2rem no-repeat,
+      linear-gradient(var(--ef-contour) 1px, transparent 1px) right 0.375rem bottom 0.375rem / 1.2rem 1px no-repeat,
+      linear-gradient(90deg, var(--ef-contour) 1px, transparent 1px) right 0.375rem bottom 0.375rem / 1px 1.2rem no-repeat;
+  }
+}
